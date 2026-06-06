@@ -6,6 +6,7 @@ module ULOL
       class ColorDialog
         WIDTH = 680
         HEIGHT = 580
+        TITLEBAR_ALLOWANCE = 44
 
         def initialize(catalog, service)
           @catalog = catalog
@@ -34,7 +35,7 @@ module ULOL
             dlg = ::UI::HtmlDialog.new(
               dialog_title: 'RM Color Helper',
               preferences_key: 'ULOL.RMHelper.ColorDialog',
-              scrollable: true,
+              scrollable: false,
               resizable: true,
               width: WIDTH,
               height: HEIGHT,
@@ -60,6 +61,10 @@ module ULOL
               )
             )
           end
+          dlg.add_action_callback('resizeToContent') do |_context, height|
+            width, = dlg.get_size
+            dlg.set_size(width || WIDTH, [[height.to_i + TITLEBAR_ALLOWANCE, 260].max, HEIGHT].min)
+          end
         end
 
         def push_payload
@@ -82,277 +87,312 @@ module ULOL
               <meta charset="utf-8">
               <style>
                 :root {
-                  --bg: #f4f6f9;
-                  --surface: #ffffff;
-                  --border: #dde2ea;
-                  --text-primary: #14202e;
-                  --text-secondary: #5a6473;
-                  --accent: #1f6feb;
-                  --accent-hover: #1a5ecb;
-                  --success: #1a7f4b;
-                  --error: #b91c1c;
-                  --active-bg: #e8f1fc;
-                  --hover-bg: #f0f4f8;
-                  --radius-sm: 4px;
+                  --bg:        #f4f6f9;
+                  --surface:   #ffffff;
+                  --border:    #e0e4eb;
+                  --text-1:    #14202e;
+                  --text-2:    #5a6473;
+                  --text-3:    #9aa0aa;
+                  --accent:    #1f6feb;
+                  --success:   #1a7f4b;
+                  --error:     #b91c1c;
                   --radius-md: 8px;
+                  --radius-lg: 12px;
                   --radius-pill: 99px;
-                  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
-                  --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
                 }
                 * { box-sizing: border-box; }
                 body {
                   margin: 0;
+                  display: flex;
+                  flex-direction: column;
                   height: 100vh;
                   overflow: hidden;
-                  color: var(--text-primary);
+                  color: var(--text-1);
                   background: var(--bg);
                   font-family: "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, sans-serif;
                   font-size: 13px;
                   -webkit-font-smoothing: antialiased;
                 }
-                ::-webkit-scrollbar { width: 6px; }
+                ::-webkit-scrollbar { width: 4px; }
                 ::-webkit-scrollbar-track { background: transparent; }
-                ::-webkit-scrollbar-thumb { background: #c5ccd6; border-radius: 3px; }
+                ::-webkit-scrollbar-thumb { background: #c5ccd6; border-radius: 2px; }
                 ::-webkit-scrollbar-thumb:hover { background: #a0aab6; }
-                button, input, select {
-                  height: 34px;
-                  border: 1px solid var(--border);
-                  border-radius: var(--radius-md);
-                  background: var(--surface);
-                  color: var(--text-primary);
-                  font: inherit;
-                }
-                button {
-                  cursor: pointer;
-                  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
-                }
-                button:hover:not(:disabled) { background: var(--hover-bg); }
-                button:disabled { opacity: 0.45; cursor: not-allowed; }
-                .app {
-                  display: grid;
-                  grid-template-rows: auto auto 1fr auto;
-                  height: 100vh;
-                  min-width: 0;
-                }
                 .toolbar {
-                  display: grid;
-                  grid-template-columns: 1fr auto minmax(100px, 150px);
-                  gap: 10px;
+                  display: flex;
                   align-items: center;
-                  padding: 10px 12px;
+                  gap: 8px;
+                  padding: 10px 14px;
                   background: var(--surface);
                   border-bottom: 1px solid var(--border);
-                  box-shadow: var(--shadow-sm);
+                  flex-shrink: 0;
                 }
                 .tab-strip {
                   display: flex;
-                  gap: 4px;
-                  min-width: 0;
-                  overflow: hidden;
+                  gap: 3px;
+                  flex: 1;
                 }
                 .tab {
-                  min-width: 0;
-                  height: 34px;
-                  padding: 0 16px;
+                  padding: 5px 14px;
                   border-radius: var(--radius-pill);
+                  border: 1px solid var(--border);
                   background: transparent;
-                  color: var(--text-secondary);
-                  font-size: 13px;
+                  color: var(--text-2);
+                  cursor: pointer;
+                  font: inherit;
+                  font-size: 12px;
                   font-weight: 700;
-                  white-space: nowrap;
+                  transition: background 0.12s, color 0.12s, border-color 0.12s;
                 }
                 .tab.active {
-                  background: var(--accent);
-                  border-color: var(--accent);
+                  background: var(--text-1);
                   color: var(--surface);
+                  border-color: var(--text-1);
                 }
-                .outline {
-                  padding: 0 12px;
-                  border-color: var(--accent);
-                  color: var(--accent);
-                  font-weight: 700;
-                }
-                .status {
-                  justify-self: end;
-                  max-width: 150px;
-                  overflow: hidden;
-                  color: var(--text-secondary);
+                .btn-ghost {
+                  padding: 5px 12px;
+                  border-radius: var(--radius-md);
+                  border: 1px solid var(--border);
+                  background: transparent;
+                  color: var(--text-2);
+                  cursor: pointer;
+                  flex-shrink: 0;
+                  font: inherit;
                   font-size: 12px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                }
+                .btn-ghost:hover { background: var(--bg); }
+                .status {
+                  min-width: 0;
+                  overflow: hidden;
+                  flex-shrink: 1;
+                  font-size: 11px;
                   opacity: 0;
                   text-overflow: ellipsis;
-                  white-space: nowrap;
                   transition: opacity 0.2s ease;
+                  white-space: nowrap;
                 }
                 .status.show { opacity: 1; }
                 .status.ok { color: var(--success); }
                 .status.error { color: var(--error); }
                 .controls {
-                  display: grid;
-                  grid-template-columns: 1fr 132px;
-                  gap: 8px;
-                  padding: 10px 12px;
+                  display: flex;
+                  gap: 6px;
+                  padding: 8px 14px;
                   background: var(--surface);
                   border-bottom: 1px solid var(--border);
+                  flex-shrink: 0;
                 }
-                .search-input { width: 100%; padding: 0 10px; }
-                .sort-select {
+                .search-wrap {
+                  position: relative;
+                  flex: 1;
+                }
+                .search-wrap i {
+                  position: absolute;
+                  left: 10px;
+                  top: 50%;
+                  color: var(--text-3);
+                  font-style: normal;
+                  pointer-events: none;
+                  transform: translateY(-50%);
+                }
+                .search-wrap i::before { content: '⌕'; }
+                .search-wrap input {
                   width: 100%;
-                  padding: 0 28px 0 10px;
+                  height: 30px;
+                  padding: 0 10px 0 30px;
+                  border-radius: var(--radius-md);
+                  border: 1px solid var(--border);
+                  background: var(--bg);
+                  color: var(--text-1);
+                  font: inherit;
                   font-size: 12px;
-                  font-weight: 700;
+                }
+                .search-wrap input:focus {
+                  outline: none;
+                  border-color: #93b4d8;
+                  background: var(--surface);
+                }
+                .sort-select {
+                  height: 30px;
+                  padding: 0 8px;
+                  border-radius: var(--radius-md);
+                  border: 1px solid var(--border);
+                  background: var(--bg);
+                  color: var(--text-2);
+                  cursor: pointer;
+                  flex-shrink: 0;
+                  font: inherit;
+                  font-size: 12px;
                 }
                 .grid-wrap {
+                  flex: 1;
                   overflow-y: auto;
-                  padding: 8px 12px 18px;
+                  padding: 12px 14px;
+                  background: var(--bg);
                 }
                 .patch-grid {
                   display: grid;
-                  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-                  gap: 10px;
+                  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+                  gap: 4px;
                 }
                 .patch {
                   position: relative;
-                  display: grid;
-                  place-items: center;
-                  aspect-ratio: 1 / 1;
-                  min-height: 88px;
-                  padding: 8px;
-                  border: 2px solid rgba(0,0,0,0.12);
-                  border-radius: var(--radius-md);
-                  box-shadow: var(--shadow-sm);
+                  display: flex;
+                  flex-direction: column;
+                  align-items: flex-start;
+                  justify-content: flex-end;
+                  aspect-ratio: 16 / 9;
+                  padding: 7px;
+                  border: 1.5px solid rgba(0,0,0,0.82);
+                  border-radius: var(--radius-lg);
+                  cursor: pointer;
                   overflow: hidden;
-                  text-align: center;
-                  transition: transform 0.12s ease, box-shadow 0.12s ease, outline-color 0.12s ease;
+                  text-align: left;
+                  transition: transform 0.1s ease, border-color 0.12s ease;
                 }
-                .patch:hover {
-                  box-shadow: var(--shadow-md);
-                  transform: translateY(-1px);
-                }
+                .patch:hover { transform: scale(1.05); }
                 .patch.active {
-                  outline: 3px solid var(--accent);
-                  outline-offset: 2px;
+                  border-color: var(--text-1);
+                  transform: scale(1.05);
                 }
                 .patch-name {
+                  position: relative;
+                  z-index: 1;
                   display: -webkit-box;
-                  max-width: 100%;
+                  width: 100%;
                   overflow: hidden;
-                  font-size: 15px;
-                  font-weight: 800;
-                  line-height: 1.2;
-                  overflow-wrap: anywhere;
-                  text-shadow: 0 1px 2px rgba(0,0,0,0.18);
+                  font-size: 11px;
+                  font-weight: 600;
+                  line-height: 1.25;
+                  word-break: keep-all;
                   -webkit-box-orient: vertical;
                   -webkit-line-clamp: 2;
                 }
-                .back-chip {
+                .back-pip {
                   position: absolute;
-                  right: 6px;
-                  bottom: 6px;
-                  width: 22px;
-                  height: 22px;
-                  border: 2px solid rgba(255,255,255,0.9);
-                  border-radius: var(--radius-sm);
-                  box-shadow: var(--shadow-sm);
+                  top: 7px;
+                  right: 7px;
+                  z-index: 1;
+                  width: 14px;
+                  height: 14px;
+                  border-radius: 50%;
+                  border: 1.5px solid rgba(255,255,255,0.75);
+                  flex-shrink: 0;
                 }
-                .empty-list {
-                  padding: 34px 12px;
-                  color: var(--text-secondary);
+                .empty-msg {
+                  grid-column: 1 / -1;
+                  padding: 40px 0;
+                  color: var(--text-3);
+                  font-size: 13px;
                   text-align: center;
                 }
                 .footer {
-                  display: grid;
-                  grid-template-columns: 1fr auto;
-                  gap: 12px;
-                  align-items: center;
+                  display: flex;
+                  align-items: stretch;
                   min-height: 64px;
-                  padding: 10px 12px;
                   background: var(--surface);
                   border-top: 1px solid var(--border);
-                  box-shadow: 0 -1px 3px rgba(0,0,0,0.06);
+                  flex-shrink: 0;
+                  overflow: hidden;
                 }
-                .selection {
+                .footer-info {
+                  flex: 1;
+                  display: flex;
+                  flex-direction: column;
+                  justify-content: center;
+                  gap: 3px;
+                  padding: 10px 14px;
                   min-width: 0;
                 }
-                .selection-name {
+                .footer-swatch-row {
+                  display: flex;
+                  align-items: center;
+                  gap: 7px;
+                  min-width: 0;
+                }
+                .footer-swatch {
+                  width: 18px;
+                  height: 18px;
+                  border-radius: 4px;
+                  border: 1.5px solid rgba(0,0,0,0.12);
+                  flex-shrink: 0;
+                }
+                .footer-name {
                   overflow: hidden;
-                  font-size: 16px;
-                  font-weight: 800;
+                  color: var(--text-1);
+                  font-size: 14px;
+                  font-weight: 700;
                   text-overflow: ellipsis;
                   white-space: nowrap;
                 }
-                .selection-meta {
-                  margin-top: 3px;
+                .footer-meta {
                   overflow: hidden;
-                  color: var(--text-secondary);
+                  padding-left: 25px;
+                  color: var(--text-3);
                   font-size: 11px;
                   text-overflow: ellipsis;
                   white-space: nowrap;
                 }
                 .btn-apply {
-                  min-width: 112px;
-                  height: 40px;
-                  padding: 0 18px;
-                  border: 0;
-                  border-radius: var(--radius-md);
-                  background: var(--accent);
+                  width: 96px;
+                  flex-shrink: 0;
+                  border: none;
+                  border-left: 1px solid var(--border);
+                  border-radius: 0;
+                  background: var(--text-1);
                   color: var(--surface);
-                  font-size: 14px;
-                  font-weight: 800;
-                }
-                .btn-apply:hover:not(:disabled) { background: var(--accent-hover); }
-                .spec-details {
-                  margin-top: 6px;
-                }
-                .spec-details summary {
-                  color: var(--text-secondary);
-                  font-size: 11px;
-                  font-weight: 700;
                   cursor: pointer;
-                  user-select: none;
+                  font: inherit;
+                  font-size: 13px;
+                  font-weight: 700;
+                  transition: opacity 0.15s;
                 }
-                .spec-body {
-                  display: grid;
-                  gap: 2px;
-                  margin-top: 5px;
-                  color: var(--text-secondary);
-                  font-family: "SFMono-Regular", Consolas, monospace;
-                  font-size: 10px;
+                .btn-apply:hover:not(:disabled) { opacity: 0.80; }
+                .btn-apply:disabled {
+                  opacity: 0.22;
+                  cursor: not-allowed;
                 }
               </style>
             </head>
             <body>
-              <div class="app">
-                <div class="toolbar">
-                  <div id="groupTabs" class="tab-strip"></div>
-                  <button id="createAll" class="outline">재질 일괄 생성</button>
-                  <div id="status" class="status"></div>
-                </div>
-                <div class="controls">
-                  <input id="searchInput" class="search-input" type="search" placeholder="공간명 또는 재질명 검색">
-                  <select id="sortSelect" class="sort-select">
-                    <option value="default">기본정렬</option>
-                    <option value="asc">오름차순</option>
-                    <option value="desc">내림차순</option>
-                  </select>
-                </div>
-                <main class="grid-wrap">
-                  <div id="patchGrid" class="patch-grid"></div>
-                </main>
-                <footer class="footer">
-                  <div id="selectionInfo" class="selection"></div>
-                  <button id="applyButton" class="btn-apply" disabled>적용하기</button>
-                </footer>
+              <div class="toolbar">
+                <div id="groupTabs" class="tab-strip"></div>
+                <button id="createAll" class="btn-ghost">재질 일괄 생성</button>
+                <div id="status" class="status"></div>
               </div>
+              <div class="controls">
+                <div class="search-wrap">
+                  <i class="ti ti-search" aria-hidden="true"></i>
+                  <input id="searchInput" type="search" placeholder="공간명 또는 재질명 검색">
+                </div>
+                <select id="sortSelect" class="sort-select">
+                  <option value="default">기본</option>
+                  <option value="asc">오름차순</option>
+                  <option value="desc">내림차순</option>
+                </select>
+              </div>
+              <main class="grid-wrap">
+                <div id="patchGrid" class="patch-grid"></div>
+              </main>
+              <footer class="footer">
+                <div id="selectionInfo" class="footer-info"></div>
+                <button id="applyButton" class="btn-apply" disabled>적용하기</button>
+              </footer>
               <script>
                 const state = {
                   groups: [],
                   group: null,
                   entry: null,
                   query: '',
-                  sortMode: 'default',
+                  sort: 'default',
                   statusTimer: null,
-                  applyButton: null
+                  requestedHeight: 0
                 };
+                const toolbar = document.querySelector('.toolbar');
+                const controls = document.querySelector('.controls');
+                const gridWrap = document.querySelector('.grid-wrap');
+                const footer = document.querySelector('.footer');
                 const groupTabs = document.getElementById('groupTabs');
                 const searchInput = document.getElementById('searchInput');
                 const sortSelect = document.getElementById('sortSelect');
@@ -381,9 +421,9 @@ module ULOL
                     return searchableText(entry).includes(query);
                   });
 
-                  if (state.sortMode === 'asc') {
+                  if (state.sort === 'asc') {
                     entries = entries.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-                  } else if (state.sortMode === 'desc') {
+                  } else if (state.sort === 'desc') {
                     entries = entries.slice().sort((a, b) => b.name.localeCompare(a.name, 'ko'));
                   }
 
@@ -407,16 +447,17 @@ module ULOL
                     `<button class="tab${item.name === state.group ? ' active' : ''}" data-group="${escapeHtml(item.name)}">${escapeHtml(item.name)}</button>`
                   ).join('');
                   searchInput.value = state.query;
-                  sortSelect.value = state.sortMode;
+                  sortSelect.value = state.sort;
 
                   patchGrid.innerHTML = entries.map((item) => patchMarkup(item)).join('');
                   if (group && entries.length === 0) {
-                    patchGrid.innerHTML = '<div class="empty-list">검색 결과가 없습니다.</div>';
+                    patchGrid.innerHTML = '<div class="empty-msg">검색 결과가 없습니다.</div>';
                   }
 
                   const activePatch = patchGrid.querySelector('.patch.active');
                   if (activePatch) activePatch.scrollIntoView({ block: 'nearest' });
                   renderSelection(entry);
+                  requestDialogHeight();
                 }
 
                 function patchMarkup(entry) {
@@ -426,46 +467,56 @@ module ULOL
                   return `
                     <button class="patch${entry.name === state.entry ? ' active' : ''}" data-entry="${escapeHtml(entry.name)}" style="background:${front.hex}; color:${textColor}">
                       <span class="patch-name">${escapeHtml(entry.name)}</span>
-                      ${back ? `<span class="back-chip" style="background:${back.hex}"></span>` : ''}
+                      ${back ? `<span class="back-pip" style="background:${back.hex}"></span>` : ''}
                     </button>
                   `;
                 }
 
                 function renderSelection(entry) {
                   if (!entry) {
-                    selectionInfo.innerHTML = '<div class="selection-name">선택된 항목 없음</div><div class="selection-meta">패치를 선택하세요.</div>';
+                    selectionInfo.innerHTML = '<span style="font-size:13px; color:var(--text-3)">패치를 선택하세요</span>';
                     applyButton.disabled = true;
                     return;
                   }
 
                   applyButton.disabled = false;
                   selectionInfo.innerHTML = `
-                    <div class="selection-name">${escapeHtml(entry.name)}</div>
-                    <div class="selection-meta">${faceSummary(entry)}</div>
-                    <details class="spec-details">
-                      <summary>색상 상세 정보</summary>
-                      <div class="spec-body">${specRows(entry)}</div>
-                    </details>
+                    <div class="footer-swatch-row">
+                      <span class="footer-swatch" style="background:${entry.faces.frontface.hex}"></span>
+                      ${entry.faces.backface ? `<span class="footer-swatch" style="background:${entry.faces.backface.hex}; margin-left:-8px; border-color:var(--surface)"></span>` : ''}
+                      <span class="footer-name">${escapeHtml(entry.name)}</span>
+                    </div>
+                    <div class="footer-meta">${footerMeta(entry)}</div>
                   `;
                 }
 
-                function faceSummary(entry) {
+                function footerMeta(entry) {
                   const front = entry.faces.frontface;
                   const back = entry.faces.backface;
-                  return back ? `Front ${front.hex} · Back ${back.hex}` : `Front ${front.hex}`;
+                  return back ? `Front ${front.hex} · Back ${back.hex}` : `${front.hex} · ${escapeHtml(front.material_name || '기본재질')}`;
                 }
 
-                function specRows(entry) {
-                  return ['frontface', 'backface'].filter((faceKey) => entry.faces[faceKey]).map((faceKey) => {
-                    const color = entry.faces[faceKey];
-                    const label = faceKey === 'frontface' ? 'Front' : 'Back';
-                    return `<div>${label}: ${escapeHtml(color.material_name || '기본재질')} · ${color.hex} · rgb(${color.red}, ${color.green}, ${color.blue})</div>`;
-                  }).join('');
+                function readableTextColor(face) {
+                  const br = (face.red * 299 + face.green * 587 + face.blue * 114) / 1000;
+                  return br >= 145 ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.92)';
                 }
 
-                function readableTextColor(color) {
-                  const brightness = (color.red * 299 + color.green * 587 + color.blue * 114) / 1000;
-                  return brightness >= 150 ? '#14202e' : '#ffffff';
+                function requestDialogHeight() {
+                  setTimeout(() => {
+                    const gridStyle = getComputedStyle(gridWrap);
+                    const gridPadding = parseFloat(gridStyle.paddingTop) + parseFloat(gridStyle.paddingBottom);
+                    const desiredHeight = Math.ceil(
+                      toolbar.offsetHeight +
+                      controls.offsetHeight +
+                      footer.offsetHeight +
+                      patchGrid.scrollHeight +
+                      gridPadding
+                    );
+                    if (Math.abs(desiredHeight - state.requestedHeight) < 2) return;
+
+                    state.requestedHeight = desiredHeight;
+                    sketchup.resizeToContent(desiredHeight);
+                  }, 0);
                 }
 
                 function clearStatus() {
@@ -480,10 +531,9 @@ module ULOL
                   }[ch]));
                 }
 
-                function applySelected(button) {
-                  if (!state.entry || button.disabled) return;
-                  button.disabled = true;
-                  state.applyButton = button;
+                function applySelected() {
+                  if (!state.entry || applyButton.disabled) return;
+                  applyButton.disabled = true;
                   sketchup.applyColor(JSON.stringify({
                     group: state.group,
                     entry: state.entry
@@ -508,7 +558,7 @@ module ULOL
 
                 sortSelect.addEventListener('change', () => {
                   clearStatus();
-                  state.sortMode = sortSelect.value;
+                  state.sort = sortSelect.value;
                   state.entry = null;
                   render();
                 });
@@ -524,17 +574,24 @@ module ULOL
                 patchGrid.addEventListener('dblclick', (event) => {
                   const button = event.target.closest('button[data-entry]');
                   if (!button) return;
+                  clearStatus();
                   state.entry = button.dataset.entry;
                   render();
-                  applySelected(applyButton);
+                  applySelected();
                 });
 
                 applyButton.addEventListener('click', () => {
-                  applySelected(applyButton);
+                  applySelected();
                 });
 
                 document.getElementById('createAll').addEventListener('click', () => {
+                  clearStatus();
                   sketchup.createAll(state.group);
+                });
+
+                window.addEventListener('resize', () => {
+                  state.requestedHeight = 0;
+                  requestDialogHeight();
                 });
 
                 window.RMColorHelper = {
@@ -544,10 +601,7 @@ module ULOL
                     render();
                   },
                   showResult(result) {
-                    if (state.applyButton) {
-                      state.applyButton.disabled = false;
-                      state.applyButton = null;
-                    }
+                    applyButton.disabled = false;
                     clearTimeout(state.statusTimer);
                     statusEl.textContent = result.message || '';
                     statusEl.className = `status show ${result.ok ? 'ok' : 'error'}`;
