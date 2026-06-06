@@ -11,6 +11,8 @@ module ULOL
         count = 0
         @catalog.entries_for(group_name).each do |entry|
           entry[:faces].each do |face_key, face|
+            next if default_material?(face)
+
             material_for(entry, face_key, face)
             count += 1
           end
@@ -41,6 +43,8 @@ module ULOL
       end
 
       def material_for(entry, face_key, face)
+        return nil if default_material?(face)
+
         model = Sketchup.active_model
         materials = model.materials
         material_name = sketchup_material_name(entry, face_key, face)
@@ -52,9 +56,12 @@ module ULOL
       private
 
       def sketchup_material_name(entry, face_key, face)
-        source_name = face[:material_name].to_s.strip
-        suffix = source_name.empty? ? format('%03d_%03d_%03d', face[:red], face[:green], face[:blue]) : source_name
-        "RM_#{entry[:name]}_#{face_key}_#{suffix}"
+        face[:material_name].to_s.strip
+      end
+
+      def default_material?(face)
+        name = face[:material_name].to_s.strip
+        name.empty? || name == '기본재질'
       end
 
       def paint_entity(entity, materials)
@@ -69,14 +76,14 @@ module ULOL
         elsif entity.respond_to?(:definition) && entity.definition.respond_to?(:entities)
           entity.definition.entities.each { |child| count += paint_entity(child, materials) }
         elsif entity.respond_to?(:material=)
-          entity.material = materials[:frontface]
+          entity.material = materials[:frontface] if materials.key?(:frontface)
         end
         count
       end
 
       def paint_face(face, materials)
-        face.material = materials[:frontface] if materials[:frontface]
-        face.back_material = materials[:backface] if materials[:backface]
+        face.material = materials[:frontface] if materials.key?(:frontface)
+        face.back_material = materials[:backface] if materials.key?(:backface)
       end
     end
   end
