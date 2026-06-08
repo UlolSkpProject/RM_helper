@@ -7,21 +7,6 @@ module ULOL
         @catalog = catalog
       end
 
-      def create_all(group_name)
-        count = 0
-        @catalog.entries_for(group_name).each do |entry|
-          entry[:faces].each do |face_key, face|
-            next if default_material?(face)
-
-            material_for(entry, face_key, face)
-            count += 1
-          end
-        end
-        { ok: true, message: "#{group_name} 재질 #{count}개 생성 완료" }
-      rescue StandardError => e
-        { ok: false, message: e.message }
-      end
-
       def apply(group_name, entry_name)
         entry = @catalog.find(group_name, entry_name)
         materials = entry[:faces].each_with_object({}) do |(face_key, face), memo|
@@ -29,7 +14,7 @@ module ULOL
         end
 
         model = Sketchup.active_model
-        selection = model.selection.to_a
+        selection = model.selection.select { |entity| ULOL::RMHelper.solid_entity?(entity) }
         return { ok: false, message: '선택된 객체가 없습니다.' } if selection.empty?
 
         model.start_operation('Apply RM Color', true)

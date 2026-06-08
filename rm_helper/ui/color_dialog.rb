@@ -49,9 +49,6 @@ module ULOL
 
         def register_callbacks(dlg)
           dlg.add_action_callback('ready') { push_payload }
-          dlg.add_action_callback('createAll') do |_context, group_name|
-            send_result(@service.create_all(group_name.to_s))
-          end
           dlg.add_action_callback('applyColor') do |_context, json|
             payload = JSON.parse(json)
             send_result(
@@ -358,7 +355,6 @@ module ULOL
             <body>
               <div class="toolbar">
                 <div id="groupTabs" class="tab-strip"></div>
-                <button id="createAll" class="btn-ghost">재질 일괄 생성</button>
                 <div id="status" class="status"></div>
               </div>
               <div class="controls">
@@ -582,11 +578,6 @@ module ULOL
 
                 applyButton.addEventListener('click', () => {
                   applySelected();
-                });
-
-                document.getElementById('createAll').addEventListener('click', () => {
-                  clearStatus();
-                  sketchup.createAll(state.group);
                 });
 
                 window.addEventListener('resize', () => {
