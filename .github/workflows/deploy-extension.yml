@@ -1,6 +1,7 @@
 name: Deploy SketchUp Extension
 
 on:
+  workflow_dispatch:
   release:
     types: [published]
 
@@ -20,20 +21,34 @@ jobs:
 
       - name: Extract version
         id: version
+        shell: bash
         run: |
-          VERSION=$(ruby -ne "puts \$1 if /EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]/" rm_helper.rb)
+          VERSION=$(ruby -ne "puts $1 if /EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]/" rm_helper.rb)
+
+          if [ -z "$VERSION" ]; then
+            echo "EXTENSION_VERSION not found in rm_helper.rb"
+            exit 1
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
 
       - name: Build RBZ
+        shell: bash
         run: |
+          RBZ_NAME="RM_Color_Helper-${{ steps.version.outputs.version }}.rbz"
+
+          rm -rf package
           mkdir package
 
           cp rm_helper.rb package/
           cp -r rm_helper package/
 
           cd package
+          zip -r "../$RBZ_NAME" .
 
-          zip -r "../RM_Color_Helper-${{ steps.version.outputs.version }}.rbz" .
+          cd ..
+          ls -lh "$RBZ_NAME"
 
       - name: Checkout deployment repo
         uses: actions/checkout@v4
@@ -43,25 +58,28 @@ jobs:
           path: deploy_repo
 
       - name: Copy RBZ
+        shell: bash
         run: |
-          mkdir -p deploy_repo/rbz/${{ env.EXTENSION_ID }}
+          RBZ_NAME="RM_Color_Helper-${{ steps.version.outputs.version }}.rbz"
 
-          cp \
-            "RM_Color_Helper-${{ steps.version.outputs.version }}.rbz" \
-            "deploy_repo/rbz/${{ env.EXTENSION_ID }}/"
+          mkdir -p "deploy_repo/rbz/${{ env.EXTENSION_ID }}"
+
+          cp "$RBZ_NAME" "deploy_repo/rbz/${{ env.EXTENSION_ID }}/$RBZ_NAME"
 
       - name: Update manifest
+        shell: bash
         run: |
           python3 << 'PY'
           import json
-          from pathlib import Path
           import os
+          from pathlib import Path
 
           manifest_path = Path("deploy_repo/manifest.json")
 
-          data = json.loads(
-              manifest_path.read_text(encoding="utf-8")
-          )
+          if manifest_path.exists():
+              data = json.loads(manifest_path.read_text(encoding="utf-8"))
+          else:
+              data = {"schema_version": 1, "extensions": []}
 
           extension_id = os.environ["EXTENSION_ID"]
           extension_name = os.environ["EXTENSION_NAME"]
@@ -69,18 +87,11 @@ jobs:
           base_url = os.environ["PAGES_BASE_URL"]
 
           filename = f"RM_Color_Helper-{version}.rbz"
+          download_url = f"{base_url}/rbz/{extension_id}/{filename}"
 
-          download_url = (
-              f"{base_url}/rbz/{extension_id}/{filename}"
-          )
-
-          extensions = data.setdefault(
-              "extensions",
-              []
-          )
+          extensions = data.setdefault("extensions", [])
 
           target = None
-
           for ext in extensions:
               if ext.get("id") == extension_id:
                   target = ext
@@ -99,26 +110,20 @@ jobs:
           })
 
           manifest_path.write_text(
-              json.dumps(
-                  data,
-                  ensure_ascii=False,
-                  indent=2
-              ) + "\n",
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
           )
           PY
 
       - name: Commit and push
+        shell: bash
         run: |
           cd deploy_repo
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add .
+          git add manifest.json "rbz/${{ env.EXTENSION_ID }}"
 
-          git commit \
-            -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" \
-            || exit 0
-
+          git commit -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" || exit 0
           git push
