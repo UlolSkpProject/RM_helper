@@ -52,12 +52,20 @@ module ULOL
       end
 
       def selected_paintable?
-        model = Sketchup.active_model
-        return false unless model
+        selected_solid_entities.any?
+      end
 
-        model.selection.any? do |entity|
-          entity.respond_to?(:material=) || entity.respond_to?(:entities)
-        end
+      def selected_solid_entities
+        model = Sketchup.active_model
+        return [] unless model
+
+        model.selection.select { |entity| solid_entity?(entity) }
+      end
+
+      def solid_entity?(entity)
+        entity.respond_to?(:manifold?) && entity.manifold?
+      rescue StandardError
+        false
       end
     end
   end
