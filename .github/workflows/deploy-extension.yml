@@ -1,0 +1,124 @@
+name: Deploy SketchUp Extension
+
+on:
+  release:
+    types: [published]
+
+env:
+  EXTENSION_ID: rm_helper
+  EXTENSION_NAME: RM Color Helper
+  DEPLOY_REPO: UlolSkpProject/ULOL-Extension-Repository
+  PAGES_BASE_URL: https://ulolskpproject.github.io/ULOL-Extension-Repository
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout extension repo
+        uses: actions/checkout@v4
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=$(ruby -ne "puts \$1 if /EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]/" rm_helper.rb)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build RBZ
+        run: |
+          mkdir package
+
+          cp rm_helper.rb package/
+          cp -r rm_helper package/
+
+          cd package
+
+          zip -r "../RM_Color_Helper-${{ steps.version.outputs.version }}.rbz" .
+
+      - name: Checkout deployment repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DEPLOY_REPO }}
+          token: ${{ secrets.DEPLOY_TOKEN }}
+          path: deploy_repo
+
+      - name: Copy RBZ
+        run: |
+          mkdir -p deploy_repo/rbz/${{ env.EXTENSION_ID }}
+
+          cp \
+            "RM_Color_Helper-${{ steps.version.outputs.version }}.rbz" \
+            "deploy_repo/rbz/${{ env.EXTENSION_ID }}/"
+
+      - name: Update manifest
+        run: |
+          python3 << 'PY'
+          import json
+          from pathlib import Path
+          import os
+
+          manifest_path = Path("deploy_repo/manifest.json")
+
+          data = json.loads(
+              manifest_path.read_text(encoding="utf-8")
+          )
+
+          extension_id = os.environ["EXTENSION_ID"]
+          extension_name = os.environ["EXTENSION_NAME"]
+          version = "${{ steps.version.outputs.version }}"
+          base_url = os.environ["PAGES_BASE_URL"]
+
+          filename = f"RM_Color_Helper-{version}.rbz"
+
+          download_url = (
+              f"{base_url}/rbz/{extension_id}/{filename}"
+          )
+
+          extensions = data.setdefault(
+              "extensions",
+              []
+          )
+
+          target = None
+
+          for ext in extensions:
+              if ext.get("id") == extension_id:
+                  target = ext
+                  break
+
+          if target is None:
+              target = {}
+              extensions.append(target)
+
+          target.update({
+              "id": extension_id,
+              "name": extension_name,
+              "version": version,
+              "download_url": download_url,
+              "release_note": f"{extension_name} {version}"
+          })
+
+          manifest_path.write_text(
+              json.dumps(
+                  data,
+                  ensure_ascii=False,
+                  indent=2
+              ) + "\n",
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Commit and push
+        run: |
+          cd deploy_repo
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add .
+
+          git commit \
+            -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" \
+            || exit 0
+
+          git push
