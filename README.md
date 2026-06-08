@@ -37,7 +37,7 @@ SketchUp 확장 프로그램 — 공간 분류 기반 재질(Material) 일괄 �
 
 ### 방법 2 — rbz 설치 (배포용)
 
-1. [Releases](https://github.com/유저명/rm_color_helper/releases/latest) 페이지에서 `rm_helper_v0.1.0.rbz` 다운로드
+1. [Releases](https://github.com/UlolSkpProject/RM_helper/releases/tag/v1.0.0) 페이지에서 `rm_helper.rbz` 다운로드
 2. SketchUp → 확장 프로그램 관리자 → 확장 프로그램 설치 → .rbz 선택
 3. SketchUp 재시작
 
