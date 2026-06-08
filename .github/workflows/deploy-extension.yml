@@ -23,12 +23,19 @@ jobs:
         id: version
         shell: bash
         run: |
-          VERSION=$(ruby -ne "puts $1 if /EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]/" rm_helper.rb)
+          VERSION=$(python3 - << 'PY'
+          import re
+          from pathlib import Path
 
-          if [ -z "$VERSION" ]; then
-            echo "EXTENSION_VERSION not found in rm_helper.rb"
-            exit 1
-          fi
+          text = Path("rm_helper.rb").read_text(encoding="utf-8")
+          match = re.search(r"EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]", text)
+
+          if not match:
+              raise SystemExit("EXTENSION_VERSION not found")
+
+          print(match.group(1))
+          PY
+          )
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Version: $VERSION"
