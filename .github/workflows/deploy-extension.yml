@@ -26,7 +26,6 @@ on:
 
 env:
   EXTENSION_ID: rm_helper
-  EXTENSION_NAME: RM Color Helper
   DEPLOY_REPO: UlolSkpProject/ULOL-Extension-Repository
   PAGES_BASE_URL: https://ulolskpproject.github.io/ULOL-Extension-Repository
 
@@ -38,31 +37,69 @@ jobs:
       - name: Checkout extension repo
         uses: actions/checkout@v4
 
-      - name: Extract version
-        id: version
+      - name: Extract metadata
+        id: metadata
         shell: bash
         run: |
-          VERSION=$(python3 - << 'PY'
+          python3 << 'PY' > metadata.env
           import re
+          import os
           from pathlib import Path
 
-          text = Path("rm_helper.rb").read_text(encoding="utf-8")
-          match = re.search(r"EXTENSION_VERSION\s*=\s*['\"]([^'\"]+)['\"]", text)
+          loader = os.environ["LOADER_FILE"]
+          text = Path(loader).read_text(encoding="utf-8")
 
-          if not match:
-              raise SystemExit("EXTENSION_VERSION not found")
+          def extract_const(name):
+              pattern = rf"{name}\s*=\s*['\"]([^'\"]+)['\"]"
+              match = re.search(pattern, text)
+              return match.group(1) if match else ""
 
-          print(match.group(1))
+          def extract_extension_attr(attr):
+              pattern = rf"EXTENSION\.{attr}\s*=\s*['\"]([^'\"]+)['\"]"
+              match = re.search(pattern, text)
+              return match.group(1) if match else ""
+
+          name = extract_const("EXTENSION_NAME")
+          version = extract_const("EXTENSION_VERSION")
+          creator = extract_const("EXTENSION_CREATOR")
+          description = extract_const("EXTENSION_DESCRIPTION")
+
+          if not name:
+              match = re.search(r"SketchupExtension\.new\(\s*['\"]([^'\"]+)['\"]", text, re.S)
+              name = match.group(1) if match else ""
+
+          if not version:
+              version = extract_extension_attr("version")
+
+          if not creator:
+              creator = extract_extension_attr("creator")
+
+          if not description:
+              description = extract_extension_attr("description")
+
+          if not name:
+              raise SystemExit("Extension name not found")
+
+          if not version:
+              raise SystemExit("Extension version not found")
+
+          print(f"name={name}")
+          print(f"version={version}")
+          print(f"creator={creator}")
+          print(f"description={description}")
           PY
-          )
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Version: $VERSION"
+          while IFS='=' read -r key value; do
+            echo "$key=$value" >> "$GITHUB_OUTPUT"
+          done < metadata.env
+
+          echo "Name: $(grep '^name=' metadata.env | cut -d= -f2-)"
+          echo "Version: $(grep '^version=' metadata.env | cut -d= -f2-)"
 
       - name: Build RBZ
         shell: bash
         run: |
-          RBZ_NAME="RM_Color_Helper-${{ steps.version.outputs.version }}.rbz"
+          RBZ_NAME="RM_Color_Helper-${{ steps.metadata.outputs.version }}.rbz"
 
           rm -rf package
           mkdir package
@@ -86,7 +123,7 @@ jobs:
       - name: Copy RBZ
         shell: bash
         run: |
-          RBZ_NAME="RM_Color_Helper-${{ steps.version.outputs.version }}.rbz"
+          RBZ_NAME="RM_Color_Helper-${{ steps.metadata.outputs.version }}.rbz"
 
           mkdir -p "deploy_repo/rbz/${{ env.EXTENSION_ID }}"
 
@@ -111,11 +148,13 @@ jobs:
               data = {"schema_version": 1, "extensions": []}
 
           extension_id = os.environ["EXTENSION_ID"]
-          extension_name = os.environ["EXTENSION_NAME"]
+          extension_name = """${{ steps.metadata.outputs.name }}"""
+          extension_creator = """${{ steps.metadata.outputs.creator }}"""
+          extension_description = """${{ steps.metadata.outputs.description }}"""
           event_name = os.environ.get("GITHUB_EVENT_NAME", "")
           input_visibility = os.environ.get("INPUT_VISIBILITY", "")
           input_distribution = os.environ.get("INPUT_DISTRIBUTION", "")
-          version = "${{ steps.version.outputs.version }}"
+          version = "${{ steps.metadata.outputs.version }}"
           base_url = os.environ["PAGES_BASE_URL"]
 
           filename = f"RM_Color_Helper-{version}.rbz"
@@ -166,5 +205,5 @@ jobs:
 
           git add manifest.json "rbz/${{ env.EXTENSION_ID }}"
 
-          git commit -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" || exit 0
+          git commit -m "Deploy RM Color Helper ${{ steps.metadata.outputs.version }}" || exit 0
           git push
