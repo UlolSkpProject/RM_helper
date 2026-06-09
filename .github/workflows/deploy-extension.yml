@@ -109,6 +109,9 @@ jobs:
 
           extension_id = os.environ["EXTENSION_ID"]
           extension_name = os.environ["EXTENSION_NAME"]
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          input_visibility = os.environ.get("INPUT_VISIBILITY", "")
+          input_distribution = os.environ.get("INPUT_DISTRIBUTION", "")
           version = "${{ steps.version.outputs.version }}"
           base_url = os.environ["PAGES_BASE_URL"]
 
@@ -162,5 +165,3 @@ jobs:
 
           git commit -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" || exit 0
           git push
-
-
