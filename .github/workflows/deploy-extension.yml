@@ -2,6 +2,25 @@
 
 on:
   workflow_dispatch:
+    inputs:
+      visibility:
+        description: 'Visibility'
+        required: true
+        default: 'visible'
+        type: choice
+        options:
+          - visible
+          - hidden
+      distribution:
+        description: 'Distribution'
+        required: true
+        default: 'active'
+        type: choice
+        options:
+          - active
+          - preview
+          - deprecated
+          - disabled
   release:
     types: [published]
 
@@ -111,6 +130,12 @@ jobs:
           target.setdefault("visibility", "visible")
           target.setdefault("distribution", "active")
 
+          if event_name == "workflow_dispatch" and input_visibility:
+              target["visibility"] = input_visibility
+
+          if event_name == "workflow_dispatch" and input_distribution:
+              target["distribution"] = input_distribution
+
           target.update({
               "id": extension_id,
               "name": extension_name,
@@ -137,4 +162,5 @@ jobs:
 
           git commit -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" || exit 0
           git push
+
 
