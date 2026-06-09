@@ -1,4 +1,4 @@
-name: Deploy SketchUp Extension
+﻿name: Deploy SketchUp Extension
 
 on:
   workflow_dispatch:
@@ -108,6 +108,9 @@ jobs:
               target = {}
               extensions.append(target)
 
+          target.setdefault("visibility", "visible")
+          target.setdefault("distribution", "active")
+
           target.update({
               "id": extension_id,
               "name": extension_name,
@@ -134,3 +137,4 @@ jobs:
 
           git commit -m "Deploy RM Color Helper ${{ steps.version.outputs.version }}" || exit 0
           git push
+
