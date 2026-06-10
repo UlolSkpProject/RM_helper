@@ -25,14 +25,16 @@ module ULOL
         entries.map do |entry|
           name = entry.fetch('name').to_s.strip
           raise ArgumentError, "#{path}: name이 비어 있습니다." if name.empty?
-
+      
+          type = entry['type'].to_s.strip
+      
           faces = FACE_KEYS.each_with_object({}) do |face_key, memo|
             face = normalize_face(entry[face_key.to_s])
             memo[face_key] = face if face
           end
           raise ArgumentError, "#{path}: #{name}에 frontface가 없습니다." unless faces[:frontface]
-
-          { name: name, faces: faces }
+      
+          { name: name, type: type, faces: faces }
         end
       end
 

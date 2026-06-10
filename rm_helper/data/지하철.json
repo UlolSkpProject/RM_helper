@@ -3,6 +3,7 @@
   "entries": [
     {
       "name": "의무실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           188,
@@ -14,6 +15,7 @@
     },
     {
       "name": "행정실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           255,
@@ -25,6 +27,7 @@
     },
     {
       "name": "관리실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -36,6 +39,7 @@
     },
     {
       "name": "출입구",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           50,
@@ -47,6 +51,7 @@
     },
     {
       "name": "자료실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -58,6 +63,7 @@
     },
     {
       "name": "식당",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -69,6 +75,7 @@
     },
     {
       "name": "기본배경색",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           255,
@@ -80,6 +87,7 @@
     },
     {
       "name": "휴게공간",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           128,
@@ -91,6 +99,7 @@
     },
     {
       "name": "수유실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           255,
@@ -102,6 +111,7 @@
     },
     {
       "name": "집무실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           127,
@@ -113,6 +123,7 @@
     },
     {
       "name": "카페",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -124,6 +135,7 @@
     },
     {
       "name": "창문",
+      "type" : "WD",
       "frontface": {
         "rgb": [
           218,
@@ -143,6 +155,7 @@
     },
     {
       "name": "개찰구",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           75,
@@ -154,6 +167,7 @@
     },
     {
       "name": "고객대응공간",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           47,
@@ -165,6 +179,7 @@
     },
     {
       "name": "화장실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -176,6 +191,7 @@
     },
     {
       "name": "문",
+      "type" : "DR",
       "frontface": {
         "rgb": [
           106,
@@ -187,6 +203,7 @@
     },
     {
       "name": "계단",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           165,
@@ -198,6 +215,7 @@
     },
     {
       "name": "상점점",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           128,
@@ -209,6 +227,7 @@
     },
     {
       "name": "샤워실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           70,
@@ -220,6 +239,7 @@
     },
     {
       "name": "지하철 탑승 위치",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           138,
@@ -231,6 +251,7 @@
     },
     {
       "name": "기계실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           105,
@@ -242,6 +263,7 @@
     },
     {
       "name": "기타공간",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           153,
@@ -253,6 +275,7 @@
     },
     {
       "name": "기타공간(출입불가)",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           0,
@@ -264,6 +287,7 @@
     },
     {
       "name": "엘리베이터",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           107,
@@ -275,6 +299,7 @@
     },
     {
       "name": "에스컬레이터",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           255,
@@ -286,6 +311,7 @@
     },
     {
       "name": "체육시설",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           135,
@@ -297,6 +323,7 @@
     },
     {
       "name": "회의실",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           119,
@@ -308,6 +335,7 @@
     },
     {
       "name": "철로",
+      "type" : "RM",
       "frontface": {
         "rgb": [
           218,

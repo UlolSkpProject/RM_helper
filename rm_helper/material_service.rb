@@ -2,6 +2,7 @@
 
 module ULOL
   module RMHelper
+    
     class MaterialService
       def initialize(catalog)
         @catalog = catalog
@@ -18,7 +19,10 @@ module ULOL
         return { ok: false, message: '선택된 객체가 없습니다.' } if selection.empty?
 
         model.start_operation('Apply RM Color', true)
-        painted = selection.sum { |entity| paint_entity(entity, materials) }
+        painted = selection.sum do |entity|
+          write_space_type(entity, entry)
+          paint_entity(entity, materials)
+        end
         model.commit_operation
 
         { ok: true, message: "#{entry[:name]} 적용 완료: #{painted}개 Face" }
@@ -63,12 +67,34 @@ module ULOL
         elsif entity.respond_to?(:material=)
           entity.material = materials[:frontface] if materials.key?(:frontface)
         end
+
         count
       end
 
       def paint_face(face, materials)
         face.material = materials[:frontface] if materials.key?(:frontface)
         face.back_material = materials[:backface] if materials.key?(:backface)
+      end
+
+      def write_space_type(entity, catalog_item)
+        space_type = catalog_item['type'] || catalog_item[:type]
+        if space_type.nil?
+          warn "space_type : nil"                    
+          return
+        end
+      
+        space_type = space_type.to_s.strip
+        if space_type.empty?
+          warn "space_type : empty"                    
+          return
+        end
+        
+        puts "space_type : #{space_type}"
+        entity.set_attribute(
+          ULOL::RMHelper::RM_HELPER_DICT,
+          ULOL::RMHelper::RM_HELPER_SPACE_TYPE_KEY,
+          space_type
+        )
       end
     end
   end
