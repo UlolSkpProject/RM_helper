@@ -22,9 +22,10 @@ jobs:
   deploy:
     uses: UlolSkpProject/ULOL-Extension-Repository/.github/workflows/deploy-extension.yml@main
     with:
-      extension_id: rm_helper # <-여기
-      loader_file: rm_helper.rb # <-여기
+      extension_id: rm_helper 
+      loader_file: rm_helper.rb 
       visibility: ${{ github.event.inputs.visibility }}
       distribution: ${{ github.event.inputs.distribution }}
+      release_note_url: "https://u-lo-l.notion.site/RM-Color-Helper-37abe883973b80dd9e55c6a2e84925fa?pvs=143"
     secrets:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
