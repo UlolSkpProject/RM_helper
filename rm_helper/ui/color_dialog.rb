@@ -7,6 +7,9 @@ module ULOL
         WIDTH = 680
         HEIGHT = 580
         TITLEBAR_ALLOWANCE = 44
+        DEFAULTS_SECTION = 'ULOL.RMHelper'.freeze
+        LAST_GROUP_KEY = 'last_group'.freeze
+        LAST_SORT_KEY = 'last_sort'.freeze
 
         def initialize(catalog, service)
           @catalog = catalog
@@ -58,6 +61,18 @@ module ULOL
               )
             )
           end
+          dlg.add_action_callback('clearColor') do
+            send_result(@service.clear_selection)
+          end
+          dlg.add_action_callback('saveLastGroup') do |_context, group_name|
+            save_last_group(group_name)
+          end
+          dlg.add_action_callback('saveLastSort') do |_context, sort_value|
+            save_last_sort(sort_value)
+          end
+          dlg.add_action_callback('openConfigFile') do |_context, group_name|
+            send_result(open_config_file(group_name))
+          end
           dlg.add_action_callback('resizeToContent') do |_context, height|
             width, = dlg.get_size
             dlg.set_size(width || WIDTH, [[height.to_i + TITLEBAR_ALLOWANCE, 260].max, HEIGHT].min)
@@ -65,7 +80,8 @@ module ULOL
         end
 
         def push_payload
-          execute("window.RMColorHelper.init(#{JSON.generate(@catalog.payload)})")
+          payload = @catalog.payload.merge(last_group: last_group, last_sort: last_sort)
+          execute("window.RMColorHelper.init(#{JSON.generate(payload)})")
         end
 
         def send_result(result)
@@ -74,6 +90,42 @@ module ULOL
 
         def execute(script)
           @dialog.execute_script(script) if @dialog
+        end
+
+        def last_group
+          Sketchup.read_default(DEFAULTS_SECTION, LAST_GROUP_KEY, nil)
+        end
+
+        def last_sort
+          Sketchup.read_default(DEFAULTS_SECTION, LAST_SORT_KEY, nil)
+        end
+
+        def save_last_group(group_name)
+          group_name = group_name.to_s.strip
+          return if group_name.empty?
+
+          Sketchup.write_default(DEFAULTS_SECTION, LAST_GROUP_KEY, group_name)
+        end
+
+        def save_last_sort(sort_value)
+          sort_value = sort_value.to_s.strip
+          return unless %w[default asc desc].include?(sort_value)
+
+          Sketchup.write_default(DEFAULTS_SECTION, LAST_SORT_KEY, sort_value)
+        end
+
+        def open_config_file(group_name)
+          path = @catalog.config_path_for(group_name)
+          return { ok: false, message: '설정 파일을 찾을 수 없습니다.' } unless path && File.exist?(path)
+
+          ::UI.openURL(file_url(path))
+          { ok: true, message: '설정 파일을 열었습니다.' }
+        rescue StandardError => e
+          { ok: false, message: e.message }
+        end
+
+        def file_url(path)
+          "file:///#{path.tr('\\', '/').gsub(' ', '%20')}"
         end
 
         def html
@@ -145,6 +197,33 @@ module ULOL
                   color: var(--surface);
                   border-color: var(--text-1);
                 }
+                .context-menu {
+                  position: fixed;
+                  z-index: 20;
+                  display: none;
+                  min-width: 148px;
+                  padding: 4px;
+                  border: 1px solid var(--border);
+                  border-radius: var(--radius-md);
+                  background: var(--surface);
+                  box-shadow: 0 8px 22px rgba(20, 32, 46, 0.16);
+                }
+                .context-menu.show { display: block; }
+                .context-menu button {
+                  display: block;
+                  width: 100%;
+                  height: 28px;
+                  padding: 0 9px;
+                  border: none;
+                  border-radius: 6px;
+                  background: transparent;
+                  color: var(--text-1);
+                  cursor: pointer;
+                  font: inherit;
+                  font-size: 12px;
+                  text-align: left;
+                }
+                .context-menu button:hover { background: var(--bg); }
                 .btn-ghost {
                   padding: 5px 12px;
                   border-radius: var(--radius-md);
@@ -331,21 +410,37 @@ module ULOL
                   text-overflow: ellipsis;
                   white-space: nowrap;
                 }
-                .btn-apply {
-                  width: 96px;
+                .footer-actions {
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
                   flex-shrink: 0;
-                  border: none;
-                  border-left: 1px solid var(--border);
-                  border-radius: 0;
-                  background: var(--text-1);
-                  color: var(--surface);
+                  padding-right: 14px;
+                }
+                .btn-clear,
+                .btn-apply {
+                  width: 82px;
+                  height: 34px;
+                  flex-shrink: 0;
+                  border: 1px solid var(--border);
+                  border-radius: var(--radius-md);
                   cursor: pointer;
                   font: inherit;
                   font-size: 13px;
                   font-weight: 700;
                   transition: opacity 0.15s;
                 }
+                .btn-clear {
+                  background: var(--surface);
+                  color: var(--text-2);
+                }
+                .btn-apply {
+                  background: var(--text-1);
+                  color: var(--surface);
+                }
+                .btn-clear:hover:not(:disabled),
                 .btn-apply:hover:not(:disabled) { opacity: 0.80; }
+                .btn-clear:disabled,
                 .btn-apply:disabled {
                   opacity: 0.22;
                   cursor: not-allowed;
@@ -353,6 +448,9 @@ module ULOL
               </style>
             </head>
             <body>
+              <div id="groupContextMenu" class="context-menu">
+                <button id="openConfigButton" type="button">Open config file</button>
+              </div>
               <div class="toolbar">
                 <div id="groupTabs" class="tab-strip"></div>
                 <div id="status" class="status"></div>
@@ -373,7 +471,10 @@ module ULOL
               </main>
               <footer class="footer">
                 <div id="selectionInfo" class="footer-info"></div>
-                <button id="applyButton" class="btn-apply" disabled>적용하기</button>
+                <div class="footer-actions">
+                  <button id="clearButton" class="btn-clear">제거</button>
+                  <button id="applyButton" class="btn-apply" disabled>적용하기</button>
+                </div>
               </footer>
               <script>
                 const state = {
@@ -383,17 +484,23 @@ module ULOL
                   query: '',
                   sort: 'default',
                   statusTimer: null,
-                  requestedHeight: 0
+                  requestedHeight: 0,
+                  lastSavedGroup: null,
+                  lastSavedSort: null,
+                  contextGroup: null
                 };
                 const toolbar = document.querySelector('.toolbar');
                 const controls = document.querySelector('.controls');
                 const gridWrap = document.querySelector('.grid-wrap');
                 const footer = document.querySelector('.footer');
+                const groupContextMenu = document.getElementById('groupContextMenu');
+                const openConfigButton = document.getElementById('openConfigButton');
                 const groupTabs = document.getElementById('groupTabs');
                 const searchInput = document.getElementById('searchInput');
                 const sortSelect = document.getElementById('sortSelect');
                 const patchGrid = document.getElementById('patchGrid');
                 const selectionInfo = document.getElementById('selectionInfo');
+                const clearButton = document.getElementById('clearButton');
                 const applyButton = document.getElementById('applyButton');
                 const statusEl = document.getElementById('status');
 
@@ -521,6 +628,35 @@ module ULOL
                   statusEl.className = 'status';
                 }
 
+                function saveCurrentGroup() {
+                  if (!state.group || state.group === state.lastSavedGroup) return;
+                  state.lastSavedGroup = state.group;
+                  sketchup.saveLastGroup(state.group);
+                }
+
+                function saveCurrentSort() {
+                  if (!state.sort || state.sort === state.lastSavedSort) return;
+                  state.lastSavedSort = state.sort;
+                  sketchup.saveLastSort(state.sort);
+                }
+
+                function showGroupContextMenu(event, groupName) {
+                  event.preventDefault();
+                  state.contextGroup = groupName;
+                  groupContextMenu.classList.add('show');
+
+                  const rect = groupContextMenu.getBoundingClientRect();
+                  const left = Math.min(event.clientX, window.innerWidth - rect.width - 8);
+                  const top = Math.min(event.clientY, window.innerHeight - rect.height - 8);
+                  groupContextMenu.style.left = `${Math.max(8, left)}px`;
+                  groupContextMenu.style.top = `${Math.max(8, top)}px`;
+                }
+
+                function hideGroupContextMenu() {
+                  groupContextMenu.classList.remove('show');
+                  state.contextGroup = null;
+                }
+
                 function escapeHtml(value) {
                   return String(value).replace(/[&<>"']/g, (ch) => ({
                     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -530,19 +666,35 @@ module ULOL
                 function applySelected() {
                   if (!state.entry || applyButton.disabled) return;
                   applyButton.disabled = true;
+                  clearButton.disabled = true;
                   sketchup.applyColor(JSON.stringify({
                     group: state.group,
                     entry: state.entry
                   }));
                 }
 
+                function clearSelected() {
+                  if (clearButton.disabled) return;
+                  applyButton.disabled = true;
+                  clearButton.disabled = true;
+                  sketchup.clearColor();
+                }
+
                 groupTabs.addEventListener('click', (event) => {
                   const button = event.target.closest('button[data-group]');
                   if (!button) return;
+                  hideGroupContextMenu();
                   clearStatus();
                   state.group = button.dataset.group;
                   state.entry = null;
+                  saveCurrentGroup();
                   render();
+                });
+
+                groupTabs.addEventListener('contextmenu', (event) => {
+                  const button = event.target.closest('button[data-group]');
+                  if (!button) return;
+                  showGroupContextMenu(event, button.dataset.group);
                 });
 
                 searchInput.addEventListener('input', () => {
@@ -556,6 +708,7 @@ module ULOL
                   clearStatus();
                   state.sort = sortSelect.value;
                   state.entry = null;
+                  saveCurrentSort();
                   render();
                 });
 
@@ -580,19 +733,49 @@ module ULOL
                   applySelected();
                 });
 
+                clearButton.addEventListener('click', () => {
+                  clearSelected();
+                });
+
+                openConfigButton.addEventListener('click', () => {
+                  const groupName = state.contextGroup;
+                  hideGroupContextMenu();
+                  if (!groupName) return;
+                  sketchup.openConfigFile(groupName);
+                });
+
+                document.addEventListener('click', (event) => {
+                  if (event.target.closest('#groupContextMenu')) return;
+                  hideGroupContextMenu();
+                });
+
+                document.addEventListener('keydown', (event) => {
+                  if (event.key === 'Escape') hideGroupContextMenu();
+                });
+
                 window.addEventListener('resize', () => {
                   state.requestedHeight = 0;
+                  hideGroupContextMenu();
                   requestDialogHeight();
                 });
 
                 window.RMColorHelper = {
                   init(payload) {
                     state.groups = payload.groups || [];
-                    if (!state.group && state.groups[0]) state.group = state.groups[0].name;
+                    if (['default', 'asc', 'desc'].includes(payload.last_sort)) {
+                      state.sort = payload.last_sort;
+                    }
+                    state.lastSavedSort = state.sort;
+                    if (!state.group) {
+                      const savedGroup = state.groups.find((group) => group.name === payload.last_group);
+                      state.group = savedGroup ? savedGroup.name : (state.groups[0] && state.groups[0].name);
+                      state.lastSavedGroup = state.group || null;
+                    }
                     render();
                   },
                   showResult(result) {
                     applyButton.disabled = false;
+                    clearButton.disabled = false;
                     clearTimeout(state.statusTimer);
                     statusEl.textContent = result.message || '';
                     statusEl.className = `status show ${result.ok ? 'ok' : 'error'}`;

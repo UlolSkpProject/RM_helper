@@ -20,7 +20,7 @@ module ULOL
     RM_HELPER_SPACE_TYPE_KEY = 'SpaceType'.freeze
 
     EXTENSION_NAME = 'RM Color Helper'.freeze
-    EXTENSION_VERSION = '1.1.1'.freeze
+    EXTENSION_VERSION = '1.2.0'.freeze
     EXTENSION_CREATOR = 'DKIM'.freeze
     EXTENSION_COPYRIGHT = '2026 ULOL'.freeze
     EXTENSION_DESCRIPTION = '공간별 SketchUp 재질 생성 및 적용 도구입니다.'.freeze

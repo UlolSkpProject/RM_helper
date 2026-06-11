@@ -91,6 +91,21 @@ module ULOL
         @groups.fetch(group_name, [])
       end
 
+      def config_path_for(group_name)
+        group_name = group_name.to_s.strip
+        return nil if group_name.empty?
+
+        pattern = File.join(@data_dir, '*.json')
+        Dir.glob(pattern).find do |path|
+          payload = JSON.parse(File.read(path, encoding: 'UTF-8'))
+          name = payload['name'].to_s.strip
+          name = File.basename(path, '.json') if name.empty?
+          name == group_name
+        rescue StandardError
+          false
+        end
+      end
+
       private
 
       def hex(color)

@@ -74,18 +74,6 @@
       }
     },
     {
-      "name": "기본배경색",
-      "type" : "RM",
-      "frontface": {
-        "rgb": [
-          255,
-          255,
-          255
-        ],
-        "material": ""
-      }
-    },
-    {
       "name": "휴게공간",
       "type" : "RM",
       "frontface": {
@@ -203,7 +191,7 @@
     },
     {
       "name": "계단",
-      "type" : "RM",
+      "type" : "ST",
       "frontface": {
         "rgb": [
           165,
@@ -214,7 +202,7 @@
       }
     },
     {
-      "name": "상점점",
+      "name": "상점",
       "type" : "RM",
       "frontface": {
         "rgb": [
@@ -299,7 +287,7 @@
     },
     {
       "name": "에스컬레이터",
-      "type" : "RM",
+      "type" : "ES",
       "frontface": {
         "rgb": [
           255,

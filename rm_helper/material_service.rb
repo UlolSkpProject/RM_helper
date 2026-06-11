@@ -21,11 +21,27 @@ module ULOL
         model.start_operation('Apply RM Color', true)
         painted = selection.sum do |entity|
           write_space_type(entity, entry)
+          entity.name = "#{group_name}_#{entry_name}"
           paint_entity(entity, materials)
         end
         model.commit_operation
 
         { ok: true, message: "#{entry[:name]} 적용 완료: #{painted}개 Face" }
+      rescue StandardError => e
+        Sketchup.active_model.abort_operation if Sketchup.active_model
+        { ok: false, message: e.message }
+      end
+
+      def clear_selection
+        model = Sketchup.active_model
+        selection = model.selection.select { |entity| ULOL::RMHelper.solid_entity?(entity) }
+        return { ok: false, message: '선택된 solid 객체가 없습니다.' } if selection.empty?
+
+        model.start_operation('Clear RM Color', true)
+        cleared = selection.sum { |entity| clear_entity(entity) }
+        model.commit_operation
+
+        { ok: true, message: "재질 제거 완료: #{cleared}개 Face" }
       rescue StandardError => e
         Sketchup.active_model.abort_operation if Sketchup.active_model
         { ok: false, message: e.message }
@@ -60,6 +76,11 @@ module ULOL
         end
 
         count = 0
+
+        if entity.respond_to?(:material=) && materials.key?(:frontface)
+          entity.material = materials[:frontface]
+        end
+        
         if entity.respond_to?(:entities)
           entity.entities.each { |child| count += paint_entity(child, materials) }
         elsif entity.respond_to?(:definition) && entity.definition.respond_to?(:entities)
@@ -74,6 +95,36 @@ module ULOL
       def paint_face(face, materials)
         face.material = materials[:frontface] if materials.key?(:frontface)
         face.back_material = materials[:backface] if materials.key?(:backface)
+      end
+
+      def clear_entity(entity)
+        delete_rm_helper_attributes(entity)
+
+        if entity.is_a?(Sketchup::Face)
+          entity.material = nil
+          entity.back_material = nil
+          return 1
+        end
+
+        entity.material = nil if entity.respond_to?(:material=)
+
+        count = 0
+        if entity.respond_to?(:entities)
+          entity.entities.each { |child| count += clear_entity(child) }
+        elsif entity.respond_to?(:definition) && entity.definition.respond_to?(:entities)
+          entity.definition.entities.each { |child| count += clear_entity(child) }
+        end
+        count
+      end
+
+      def delete_rm_helper_attributes(entity)
+        dict_name = ULOL::RMHelper::RM_HELPER_DICT
+        entity.delete_attribute(dict_name, ULOL::RMHelper::RM_HELPER_SPACE_TYPE_KEY) if entity.respond_to?(:delete_attribute)
+
+        dictionaries = entity.attribute_dictionaries if entity.respond_to?(:attribute_dictionaries)
+        dictionaries.delete(dict_name) if dictionaries && dictionaries.respond_to?(:delete)
+      rescue StandardError
+        nil
       end
 
       def write_space_type(entity, catalog_item)
