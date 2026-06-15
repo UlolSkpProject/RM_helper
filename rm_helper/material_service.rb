@@ -331,15 +331,20 @@ module ULOL
       def entry_from_attributes(entity, group_name)
         return nil unless entity.respond_to?(:get_attribute)
 
-        stored_group = rm_attribute(entity, ULOL::RMHelper::RM_HELPER_GROUP_KEY).to_s
-        return nil unless stored_group.empty? || stored_group == group_name.to_s
-
         entry_name = rm_attribute(entity, ULOL::RMHelper::RM_HELPER_ENTRY_KEY).to_s.strip
         entry_name = parsed_entry_name(entity.name, group_name).to_s.strip if entry_name.empty?
         entry_name = parsed_space_group_name(entity.name).to_s.strip if entry_name.empty?
         return entry_from_space_type(entity, group_name) if entry_name.empty?
         return nil if entry_name.empty?
 
+        find_entry_in_group(group_name, entry_name) ||
+          entry_from_materials(entity, group_name) ||
+          entry_from_space_type(entity, group_name)
+      rescue StandardError
+        nil
+      end
+
+      def find_entry_in_group(group_name, entry_name)
         @catalog.find(group_name, entry_name)
       rescue StandardError
         nil
@@ -449,8 +454,14 @@ module ULOL
 
         root_group = find_or_create_group(model.entities, 'RM', exclude: [entity])
         floor_group = find_or_create_group(root_group.entities, floor_name(floor), exclude: [entity])
-        space_group = find_or_create_group(floor_group.entities, "#{entry_name} RM", exclude: [entity])
         original_name = entity.name.to_s if entity.respond_to?(:name)
+
+        if parent_entities(entity) == floor_group.entities
+          wrapped = wrap_floor_solid(entity, floor_group, entry_name, original_name)
+          return wrapped if wrapped
+        end
+
+        space_group = find_or_create_group(floor_group.entities, "#{entry_name} RM", exclude: [entity])
         moved = move_group_instance(entity, space_group, transform)
         moved.name = original_name if moved && moved.respond_to?(:name=)
         moved
@@ -469,6 +480,30 @@ module ULOL
         group = entities.add_group
         group.name = name
         group
+      end
+
+      def find_group(entities, name, exclude: [])
+        excluded = exclude.compact
+        entities.grep(Sketchup::Group).find do |item|
+          item.name == name && excluded.none? { |entity| same_entity?(item, entity) }
+        end
+      end
+
+      def wrap_floor_solid(entity, floor_group, entry_name, original_name)
+        space_name = "#{entry_name} RM"
+        return nil if find_group(floor_group.entities, space_name, exclude: [entity])
+
+        wrapper = floor_group.entities.add_group(entity)
+        wrapper.name = space_name
+
+        wrapped = wrapper.entities.grep(Sketchup::Group).find { |item| ULOL::RMHelper.solid_entity?(item) }
+        wrapped ||= wrapper.entities.grep(Sketchup::ComponentInstance).find { |item| ULOL::RMHelper.solid_entity?(item) } if defined?(Sketchup::ComponentInstance)
+        wrapped ||= entity if entity_valid?(entity)
+        wrapped.name = original_name if wrapped && wrapped.respond_to?(:name=)
+        wrapped
+      rescue StandardError => e
+        warn "RM wrap failed: #{e.message}"
+        nil
       end
 
       def same_entity?(left, right)
