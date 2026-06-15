@@ -16,17 +16,21 @@ module ULOL
         model = Sketchup.active_model
         selection = model.selection.select { |entity| ULOL::RMHelper.solid_entity?(entity) }
         return { ok: false, message: '선택된 solid 객체가 없습니다.' } if selection.empty?
-        return active_path_error if active_path_open?(model)
 
-        model.start_operation('Apply RM Color', true)
-        painted = 0
-        selection.each do |entity|
-          entity.name = solid_name(group_name, entry_name)
-          painted += paint_entity(entity, materials)
-          moved = organize_entity(entity, entry_name, floor, world_transform_for(entity))
-          write_space_attributes(moved || entity, group_name, entry)
+        painted = with_model_root_context(model) do
+          model.start_operation('Apply RM Color', true)
+          face_count = 0
+          selection.each do |entity|
+            next unless entity_valid?(entity)
+
+            entity.name = solid_name(group_name, entry_name)
+            face_count += paint_entity(entity, materials)
+            moved = organize_entity(entity, entry_name, floor, world_transform_for(entity))
+            write_space_attributes(moved || entity, group_name, entry)
+          end
+          model.commit_operation
+          face_count
         end
-        model.commit_operation
 
         { ok: true, message: "#{entry[:name]} 적용 완료: #{painted}개 Face" }
       rescue StandardError => e
@@ -38,35 +42,41 @@ module ULOL
         model = Sketchup.active_model
         selection = model.selection.to_a
         return { ok: false, message: '선택된 객체가 없습니다.' } if selection.empty?
-        return active_path_error if active_path_open?(model)
 
-        candidates = collect_sync_candidates(selection, group_name)
-        return { ok: false, message: '선택 내부에서 solid group을 찾지 못했습니다.' } if candidates.empty?
+        result = with_model_root_context(model) do
+          candidates = collect_sync_candidates(selection, group_name)
+          if candidates.empty?
+            { ok: false, message: '선택 내부에서 solid group을 찾지 못했습니다.' }
+          else
+            model.start_operation('Rebuild RM Outliner', true)
+            rebuilt = 0
+            painted = 0
+            skipped = 0
 
-        model.start_operation('Rebuild RM Outliner', true)
-        rebuilt = 0
-        painted = 0
-        skipped = 0
+            candidates.each do |candidate|
+              entity = candidate[:entity]
+              entry = candidate[:entry]
+              unless entry && entity_valid?(entity)
+                skipped += 1
+                next
+              end
 
-        candidates.each do |candidate|
-          entity = candidate[:entity]
-          entry = candidate[:entry]
-          unless entry && entity_valid?(entity)
-            skipped += 1
-            next
+              entity.name = solid_name(group_name, entry[:name])
+              painted += paint_entity(entity, materials_for(entry))
+              moved = organize_entity(entity, entry[:name], floor, candidate[:transform])
+              write_space_attributes(moved || entity, group_name, entry)
+              rebuilt += 1
+            end
+            model.commit_operation
+
+            { rebuilt: rebuilt, painted: painted, skipped: skipped }
           end
-
-          entity.name = solid_name(group_name, entry[:name])
-          painted += paint_entity(entity, materials_for(entry))
-          moved = organize_entity(entity, entry[:name], floor, candidate[:transform])
-          write_space_attributes(moved || entity, group_name, entry)
-          rebuilt += 1
         end
-        model.commit_operation
 
-        return { ok: false, message: '팔레트와 일치하는 solid group이 없습니다.' } if rebuilt.zero?
+        return result if result.is_a?(Hash) && result.key?(:ok)
+        return { ok: false, message: '팔레트와 일치하는 solid group이 없습니다.' } if result[:rebuilt].zero?
 
-        { ok: true, message: "outliner 재구성 완료: #{rebuilt}개 solid, #{painted}개 Face, 건너뜀 #{skipped}개" }
+        { ok: true, message: "outliner 재구성 완료: #{result[:rebuilt]}개 solid, #{result[:painted]}개 Face, 건너뜀 #{result[:skipped]}개" }
       rescue StandardError => e
         Sketchup.active_model.abort_operation if Sketchup.active_model
         { ok: false, message: e.message }
@@ -131,20 +141,6 @@ module ULOL
       def floor_name(floor)
         floor = normalize_floor(floor)
         "#{floor[:label]} #{floor[:number]}층 RM"
-      end
-
-      def active_path_open?(model)
-        path = model.active_path if model.respond_to?(:active_path)
-        path && !path.empty?
-      rescue StandardError
-        false
-      end
-
-      def active_path_error
-        {
-          ok: false,
-          message: 'RM outliner 구조는 최상위 모델 컨텍스트에서만 만들 수 있습니다. 그룹/컴포넌트 편집 모드에서 빠져나온 뒤 다시 실행해 주세요.'
-        }
       end
 
       def paint_entity(entity, materials)
@@ -215,85 +211,44 @@ module ULOL
         ].uniq
       end
 
-      def inspect_selected_solid_groups(selection)
-        puts '--- RM outliner inspection start ---'
-        count = 0
-        seen = {}
-        selection.each do |entity|
-          count += inspect_solid_groups(entity, absolute_path(entity), seen)
-        end
-        puts "--- RM outliner inspection end: #{count} solid group(s) ---"
-        count
-      end
-
-      def inspect_solid_groups(entity, path, seen, count = 0)
-        return count unless entity_valid?(entity)
-
-        if ULOL::RMHelper.solid_entity?(entity)
-          key = entity_key(entity)
-          unless seen[key]
-            print_solid_group_info(entity, path)
-            seen[key] = true
-            count += 1
-          end
-        end
-
-        child_entities_for(entity)&.each do |child|
-          next unless sketchup_container?(child)
-
-          count = inspect_solid_groups(child, path + [display_name(child)], seen, count)
-        end
-        count
-      end
-
-      def print_solid_group_info(entity, path)
-        report = material_uniform_report(entity)
-        puts "[RM solid]"
-        puts "  path: #{path.join(' > ')}"
-        puts "  class: #{entity.class}"
-        puts "  name: #{display_name(entity)}"
-        puts "  RM_Space: #{rm_space_attributes?(entity) ? 'YES' : 'NO'}"
-        puts "  all_faces_same_material: #{report[:uniform] ? 'YES' : 'NO'}"
-        puts "  material_signature: #{report[:signature].inspect}"
-        puts "  front_materials: #{report[:front].inspect}"
-        puts "  back_materials: #{report[:back].inspect}"
-        puts "  face_count: #{report[:face_count]}"
-      end
-
-      def absolute_path(entity)
-        model = Sketchup.active_model
-        path = find_entity_path(model.entities, entity) if model
-        path || [display_name(entity)]
-      rescue StandardError
-        [display_name(entity)]
-      end
-
-      def find_entity_path(entities, target, prefix = [])
-        entities.each do |entity|
-          next unless sketchup_container?(entity)
-
-          path = prefix + [display_name(entity)]
-          return path if same_entity?(entity, target)
-
-          found = find_entity_path(child_entities_for(entity), target, path)
-          return found if found
-        end
-        nil
-      end
-
       def entity_key(entity)
         return entity.persistent_id if entity.respond_to?(:persistent_id)
 
         entity.object_id
       end
 
-      def display_name(entity)
-        name = entity.respond_to?(:name) ? entity.name.to_s.strip : ''
-        return name unless name.empty?
+      def with_model_root_context(model)
+        saved_path = active_path_for(model)
+        switch_active_path(model, nil) if saved_path && !saved_path.empty?
+        yield
+      ensure
+        restore_active_path(model, saved_path)
+      end
 
-        entity.class.to_s
+      def active_path_for(model)
+        return nil unless model.respond_to?(:active_path)
+
+        path = model.active_path
+        path ? path.dup : nil
       rescue StandardError
-        '<deleted entity>'
+        nil
+      end
+
+      def switch_active_path(model, path)
+        return unless model.respond_to?(:active_path=)
+
+        model.active_path = path
+      end
+
+      def restore_active_path(model, path)
+        return if path.nil? || path.empty?
+        return unless model.respond_to?(:active_path=)
+
+        return unless path.all? { |entity| entity_valid?(entity) }
+
+        model.active_path = path
+      rescue StandardError => e
+        warn "RM active_path restore failed: #{e.message}"
       end
 
       def collect_sync_candidates(selection, group_name)
@@ -371,10 +326,6 @@ module ULOL
         return entity.definition.entities if entity.respond_to?(:definition) && entity.definition.respond_to?(:entities)
 
         nil
-      end
-
-      def synced_entry_for(entity, group_name)
-        entry_from_attributes(entity, group_name) || entry_from_materials(entity, group_name)
       end
 
       def entry_from_attributes(entity, group_name)
@@ -489,14 +440,6 @@ module ULOL
         end
 
         child_entities_for(entity)&.each { |child| face_materials_for(child, next_inherited, memo) }
-        memo
-      end
-
-      def faces_for(entity, memo = [])
-        return memo unless entity_valid?(entity)
-
-        memo << entity if entity.is_a?(Sketchup::Face)
-        child_entities_for(entity)&.each { |child| faces_for(child, memo) }
         memo
       end
 
