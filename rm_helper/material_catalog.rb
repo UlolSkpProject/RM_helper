@@ -70,6 +70,7 @@ module ULOL
               entries: entries.map do |entry|
                 {
                   name: entry[:name],
+                  type: entry[:type],
                   faces: entry[:faces].each_with_object({}) do |(face_key, face), memo|
                     memo[face_key] = face.merge(hex: hex(face))
                   end

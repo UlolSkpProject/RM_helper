@@ -13,11 +13,17 @@ module ULOL
       EXTENSION_COPYRIGHT
       EXTENSION_DESCRIPTION
       RM_HELPER_DICT
+      RM_HELPER_LEGACY_DICT
       RM_HELPER_SPACE_TYPE_KEY
+      RM_HELPER_GROUP_KEY
+      RM_HELPER_ENTRY_KEY
     ].each { |const_name| remove_const(const_name) if const_defined?(const_name, false) }
     
-    RM_HELPER_DICT = 'RM_helper'.freeze
+    RM_HELPER_DICT = 'RM_Space'.freeze
+    RM_HELPER_LEGACY_DICT = 'RM_helper'.freeze
     RM_HELPER_SPACE_TYPE_KEY = 'SpaceType'.freeze
+    RM_HELPER_GROUP_KEY = 'GroupName'.freeze
+    RM_HELPER_ENTRY_KEY = 'EntryName'.freeze
 
     EXTENSION_NAME = 'RM Color Helper'.freeze
     EXTENSION_VERSION = '1.2.0'.freeze

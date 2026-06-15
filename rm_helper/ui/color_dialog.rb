@@ -10,6 +10,7 @@ module ULOL
         DEFAULTS_SECTION = 'ULOL.RMHelper'.freeze
         LAST_GROUP_KEY = 'last_group'.freeze
         LAST_SORT_KEY = 'last_sort'.freeze
+        LAST_FLOORS_KEY = 'last_floors'.freeze
 
         def initialize(catalog, service)
           @catalog = catalog
@@ -57,7 +58,17 @@ module ULOL
             send_result(
               @service.apply(
                 payload['group'],
-                payload['entry']
+                payload['entry'],
+                payload['floor']
+              )
+            )
+          end
+          dlg.add_action_callback('syncSelection') do |_context, json|
+            payload = JSON.parse(json)
+            send_result(
+              @service.sync_selection(
+                payload['group'],
+                payload['floor']
               )
             )
           end
@@ -70,6 +81,9 @@ module ULOL
           dlg.add_action_callback('saveLastSort') do |_context, sort_value|
             save_last_sort(sort_value)
           end
+          dlg.add_action_callback('saveFloorState') do |_context, json|
+            save_floor_state(JSON.parse(json))
+          end
           dlg.add_action_callback('openConfigFile') do |_context, group_name|
             send_result(open_config_file(group_name))
           end
@@ -80,7 +94,7 @@ module ULOL
         end
 
         def push_payload
-          payload = @catalog.payload.merge(last_group: last_group, last_sort: last_sort)
+          payload = @catalog.payload.merge(last_group: last_group, last_sort: last_sort, floor_states: floor_states)
           execute("window.RMColorHelper.init(#{JSON.generate(payload)})")
         end
 
@@ -93,25 +107,47 @@ module ULOL
         end
 
         def last_group
-          Sketchup.read_default(DEFAULTS_SECTION, LAST_GROUP_KEY, nil)
+          active_model.get_attribute(DEFAULTS_SECTION, LAST_GROUP_KEY, nil)
         end
 
         def last_sort
-          Sketchup.read_default(DEFAULTS_SECTION, LAST_SORT_KEY, nil)
+          active_model.get_attribute(DEFAULTS_SECTION, LAST_SORT_KEY, nil)
         end
 
         def save_last_group(group_name)
           group_name = group_name.to_s.strip
           return if group_name.empty?
 
-          Sketchup.write_default(DEFAULTS_SECTION, LAST_GROUP_KEY, group_name)
+          active_model.set_attribute(DEFAULTS_SECTION, LAST_GROUP_KEY, group_name)
         end
 
         def save_last_sort(sort_value)
           sort_value = sort_value.to_s.strip
           return unless %w[default asc desc].include?(sort_value)
 
-          Sketchup.write_default(DEFAULTS_SECTION, LAST_SORT_KEY, sort_value)
+          active_model.set_attribute(DEFAULTS_SECTION, LAST_SORT_KEY, sort_value)
+        end
+
+        def floor_states
+          JSON.parse(active_model.get_attribute(DEFAULTS_SECTION, LAST_FLOORS_KEY, '{}').to_s)
+        rescue StandardError
+          {}
+        end
+
+        def save_floor_state(payload)
+          group_name = payload['group'].to_s.strip
+          return if group_name.empty?
+
+          kind = payload['kind'].to_s == 'basement' ? 'basement' : 'ground'
+          number = payload['number'].to_i
+          number = 1 if number <= 0
+          states = floor_states
+          states[group_name] = { 'kind' => kind, 'number' => number }
+          active_model.set_attribute(DEFAULTS_SECTION, LAST_FLOORS_KEY, JSON.generate(states))
+        end
+
+        def active_model
+          Sketchup.active_model
         end
 
         def open_config_file(group_name)
@@ -179,6 +215,27 @@ module ULOL
                   display: flex;
                   gap: 3px;
                   flex: 1;
+                }
+                .btn-sync {
+                  height: 28px;
+                  min-width: 112px;
+                  padding: 0 10px;
+                  border: 1px solid var(--border);
+                  border-radius: var(--radius-md);
+                  background: var(--surface);
+                  color: var(--text-1);
+                  cursor: pointer;
+                  flex-shrink: 0;
+                  font: inherit;
+                  font-size: 12px;
+                  font-weight: 700;
+                  white-space: nowrap;
+                  transition: opacity 0.15s, background 0.12s;
+                }
+                .btn-sync:hover:not(:disabled) { background: var(--bg); }
+                .btn-sync:disabled {
+                  opacity: 0.22;
+                  cursor: not-allowed;
                 }
                 .tab {
                   padding: 5px 14px;
@@ -253,6 +310,7 @@ module ULOL
                 .status.error { color: var(--error); }
                 .controls {
                   display: flex;
+                  align-items: center;
                   gap: 6px;
                   padding: 8px 14px;
                   background: var(--surface);
@@ -300,6 +358,32 @@ module ULOL
                   flex-shrink: 0;
                   font: inherit;
                   font-size: 12px;
+                }
+                .floor-controls {
+                  display: flex;
+                  align-items: center;
+                  gap: 4px;
+                  margin-left: auto;
+                  flex-shrink: 0;
+                }
+                .floor-kind,
+                .floor-number {
+                  height: 30px;
+                  border-radius: var(--radius-md);
+                  border: 1px solid var(--border);
+                  background: var(--bg);
+                  color: var(--text-2);
+                  font: inherit;
+                  font-size: 12px;
+                }
+                .floor-kind {
+                  width: 58px;
+                  padding: 0 4px;
+                }
+                .floor-number {
+                  width: 52px;
+                  padding: 0 6px;
+                  text-align: right;
                 }
                 .grid-wrap {
                   flex: 1;
@@ -453,6 +537,7 @@ module ULOL
               </div>
               <div class="toolbar">
                 <div id="groupTabs" class="tab-strip"></div>
+                <button id="syncButton" class="btn-sync">outliner 재구성</button>
                 <div id="status" class="status"></div>
               </div>
               <div class="controls">
@@ -465,6 +550,13 @@ module ULOL
                   <option value="asc">오름차순</option>
                   <option value="desc">내림차순</option>
                 </select>
+                <div class="floor-controls">
+                  <select id="floorKind" class="floor-kind">
+                    <option value="ground">지상</option>
+                    <option value="basement">지하</option>
+                  </select>
+                  <input id="floorNumber" class="floor-number" type="number" min="1" max="999" step="1" value="1">
+                </div>
               </div>
               <main class="grid-wrap">
                 <div id="patchGrid" class="patch-grid"></div>
@@ -487,6 +579,9 @@ module ULOL
                   requestedHeight: 0,
                   lastSavedGroup: null,
                   lastSavedSort: null,
+                  floorStates: {},
+                  floorKind: 'ground',
+                  floorNumber: 1,
                   contextGroup: null
                 };
                 const toolbar = document.querySelector('.toolbar');
@@ -498,9 +593,12 @@ module ULOL
                 const groupTabs = document.getElementById('groupTabs');
                 const searchInput = document.getElementById('searchInput');
                 const sortSelect = document.getElementById('sortSelect');
+                const floorKind = document.getElementById('floorKind');
+                const floorNumber = document.getElementById('floorNumber');
                 const patchGrid = document.getElementById('patchGrid');
                 const selectionInfo = document.getElementById('selectionInfo');
                 const clearButton = document.getElementById('clearButton');
+                const syncButton = document.getElementById('syncButton');
                 const applyButton = document.getElementById('applyButton');
                 const statusEl = document.getElementById('status');
 
@@ -551,6 +649,7 @@ module ULOL
                   ).join('');
                   searchInput.value = state.query;
                   sortSelect.value = state.sort;
+                  syncFloorControls();
 
                   patchGrid.innerHTML = entries.map((item) => patchMarkup(item)).join('');
                   if (group && entries.length === 0) {
@@ -640,6 +739,39 @@ module ULOL
                   sketchup.saveLastSort(state.sort);
                 }
 
+                function floorForGroup(groupName) {
+                  const floor = state.floorStates[groupName] || {};
+                  const kind = floor.kind === 'basement' ? 'basement' : 'ground';
+                  const number = Math.max(1, parseInt(floor.number || 1, 10) || 1);
+                  return { kind, number };
+                }
+
+                function syncFloorControls() {
+                  const floor = floorForGroup(state.group);
+                  state.floorKind = floor.kind;
+                  state.floorNumber = floor.number;
+                  floorKind.value = state.floorKind;
+                  floorNumber.value = String(state.floorNumber);
+                }
+
+                function currentFloor() {
+                  return {
+                    kind: state.floorKind === 'basement' ? 'basement' : 'ground',
+                    number: Math.max(1, parseInt(state.floorNumber || 1, 10) || 1)
+                  };
+                }
+
+                function saveCurrentFloor() {
+                  if (!state.group) return;
+                  const floor = currentFloor();
+                  state.floorStates[state.group] = floor;
+                  sketchup.saveFloorState(JSON.stringify({
+                    group: state.group,
+                    kind: floor.kind,
+                    number: floor.number
+                  }));
+                }
+
                 function showGroupContextMenu(event, groupName) {
                   event.preventDefault();
                   state.contextGroup = groupName;
@@ -667,9 +799,22 @@ module ULOL
                   if (!state.entry || applyButton.disabled) return;
                   applyButton.disabled = true;
                   clearButton.disabled = true;
+                  syncButton.disabled = true;
                   sketchup.applyColor(JSON.stringify({
                     group: state.group,
-                    entry: state.entry
+                    entry: state.entry,
+                    floor: currentFloor()
+                  }));
+                }
+
+                function syncSelected() {
+                  if (!state.group || syncButton.disabled) return;
+                  applyButton.disabled = true;
+                  clearButton.disabled = true;
+                  syncButton.disabled = true;
+                  sketchup.syncSelection(JSON.stringify({
+                    group: state.group,
+                    floor: currentFloor()
                   }));
                 }
 
@@ -677,6 +822,7 @@ module ULOL
                   if (clearButton.disabled) return;
                   applyButton.disabled = true;
                   clearButton.disabled = true;
+                  syncButton.disabled = true;
                   sketchup.clearColor();
                 }
 
@@ -712,6 +858,19 @@ module ULOL
                   render();
                 });
 
+                floorKind.addEventListener('change', () => {
+                  clearStatus();
+                  state.floorKind = floorKind.value;
+                  saveCurrentFloor();
+                });
+
+                floorNumber.addEventListener('change', () => {
+                  clearStatus();
+                  state.floorNumber = Math.max(1, parseInt(floorNumber.value || 1, 10) || 1);
+                  floorNumber.value = String(state.floorNumber);
+                  saveCurrentFloor();
+                });
+
                 patchGrid.addEventListener('click', (event) => {
                   const button = event.target.closest('button[data-entry]');
                   if (!button) return;
@@ -731,6 +890,10 @@ module ULOL
 
                 applyButton.addEventListener('click', () => {
                   applySelected();
+                });
+
+                syncButton.addEventListener('click', () => {
+                  syncSelected();
                 });
 
                 clearButton.addEventListener('click', () => {
@@ -762,6 +925,7 @@ module ULOL
                 window.RMColorHelper = {
                   init(payload) {
                     state.groups = payload.groups || [];
+                    state.floorStates = payload.floor_states || {};
                     if (['default', 'asc', 'desc'].includes(payload.last_sort)) {
                       state.sort = payload.last_sort;
                     }
@@ -776,6 +940,7 @@ module ULOL
                   showResult(result) {
                     applyButton.disabled = false;
                     clearButton.disabled = false;
+                    syncButton.disabled = false;
                     clearTimeout(state.statusTimer);
                     statusEl.textContent = result.message || '';
                     statusEl.className = `status show ${result.ok ? 'ok' : 'error'}`;
