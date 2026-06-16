@@ -52,6 +52,14 @@ module ULOL
         show_tag_palette_dialog
       end
 
+      def open_color_palette
+        show_dialog
+      end
+
+      def apply_material_depends_on_tag
+        apply_palette_by_tag
+      end
+
       def close_dialogs
         @dialog.close if @dialog && @dialog.respond_to?(:close)
         @tag_palette_dialog.close if @tag_palette_dialog && @tag_palette_dialog.respond_to?(:close)
@@ -62,17 +70,56 @@ module ULOL
       def register_menu
         return if @menu_registered
 
+        open_color_palette_command = create_command(
+          'Open Color Palette',
+          'Open RM color palette',
+          icon: 'open_palette_32.svg'
+        ) { open_color_palette }
+        apply_material_depends_on_tag_command = create_command(
+          'Apply Material Depends on Tag',
+          'Apply RM material palette based on selected tag hierarchy',
+          icon: 'apply_palette_based_on_tag_32.svg'
+        ) { apply_material_depends_on_tag }
+
         extension_menu = ::UI.menu('Extensions').add_submenu('RM Color Helper')
-        extension_menu.add_item('Open Palette') { show_dialog }
-        extension_menu.add_item('Apply Palette Based on Tag') { apply_palette_by_tag }
+        extension_menu.add_item(open_color_palette_command)
+        extension_menu.add_item(apply_material_depends_on_tag_command)
         ::UI.add_context_menu_handler do |menu|
           next unless selected_paintable? || selected_tag_palette_root?
 
           submenu = menu.add_submenu('RM Color Helper')
-          submenu.add_item('Open Palette') { show_dialog } if selected_paintable?
-          submenu.add_item('Apply Palette Based on Tag') { apply_palette_by_tag } if selected_tag_palette_root?
+          submenu.add_item(open_color_palette_command) if selected_paintable?
+          submenu.add_item(apply_material_depends_on_tag_command) if selected_tag_palette_root?
         end
+
+        toolbar = ::UI::Toolbar.new('RM Color Helper')
+        toolbar.add_item(open_color_palette_command)
+        toolbar.add_item(apply_material_depends_on_tag_command)
+        toolbar.show
+
         @menu_registered = true
+      end
+
+      def create_command(label, tooltip, icon: nil, &block)
+        command = ::UI::Command.new(label) { block.call }
+        command.tooltip = tooltip
+        command.status_bar_text = tooltip
+        assign_command_icon(command, icon) if icon
+        command
+      end
+
+      def assign_command_icon(command, icon)
+        path = icon_path(icon)
+        return unless File.exist?(path)
+
+        command.small_icon = path
+        command.large_icon = path
+      rescue StandardError => e
+        puts "[RMHelper] Command icon failed: #{e.class}: #{e.message}"
+      end
+
+      def icon_path(filename)
+        File.join(__dir__, 'icons', filename)
       end
 
       def selected_paintable?
