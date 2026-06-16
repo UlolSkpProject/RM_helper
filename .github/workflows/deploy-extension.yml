@@ -31,6 +31,6 @@ jobs:
       visibility: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.visibility || '' }}
       distribution: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.distribution || '' }}
       category: SeoulSpace
-      release_note_url: "https://u-lo-l.notion.site/RM-Color-Helper-37abe883973b80dd9e55c6a2e84925fa?pvs=143"
+      release_note_url: "https://u-lo-l.notion.site/RM-Color-Helper-37abe883973b80dd9e55c6a2e84925fa"
     secrets:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
