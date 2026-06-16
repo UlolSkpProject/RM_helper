@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Apply Palette by Tag</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1b26;
+    --bg-line: #1e2030;
+    --surface: #24283b;
+    --surface-2: #2a2d3e;
+    --border: #3b4261;
+    --text: #c0caf5;
+    --muted: #565f89;
+    --hint: #a9b1d6;
+    --accent: #7aa2f7;
+    --success: #9ece6a;
+    --warn: #e0af68;
+    --error: #f7768e;
+    --font: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Malgun Gothic", monospace;
+  }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    user-select: none;
+  }
+  #toolbar-title {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  #status {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #status.ok { color: var(--success); }
+  #status.error { color: var(--error); }
+  .tb-btn,
+  select {
+    height: 25px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--hint);
+    font: inherit;
+    font-size: 11px;
+    outline: none;
+  }
+  select {
+    min-width: 148px;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+  select option {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .tb-btn {
+    padding: 2px 8px;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+  .tb-btn:hover:not(:disabled) {
+    background: var(--border);
+    color: var(--text);
+  }
+  .tb-btn.primary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tb-btn.primary:hover:not(:disabled) {
+    background: rgba(122, 162, 247, 0.12);
+  }
+  .tb-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  #summary {
+    display: flex;
+    gap: 12px;
+    padding: 5px 10px;
+    background: var(--bg-line);
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .metric b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  #content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    min-height: 0;
+  }
+  #rows,
+  #palette {
+    min-height: 0;
+    overflow: auto;
+  }
+  #rows {
+    padding: 8px 0;
+  }
+  #palette {
+    padding: 8px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+  }
+  #rows::-webkit-scrollbar,
+  #palette::-webkit-scrollbar { width: 5px; }
+  #rows::-webkit-scrollbar-track,
+  #palette::-webkit-scrollbar-track { background: transparent; }
+  #rows::-webkit-scrollbar-thumb,
+  #palette::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 6px;
+  }
+  .floor {
+    padding: 6px 12px 4px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.05fr) minmax(150px, 1fr) 74px minmax(150px, 0.9fr);
+    gap: 8px;
+    align-items: center;
+    padding: 4px 12px;
+    border-left: 2px solid transparent;
+  }
+  .row:hover {
+    background: var(--bg-line);
+  }
+  .row[draggable="true"] {
+    cursor: grab;
+  }
+  .row.matched { border-left-color: var(--success); }
+  .row.unmatched { border-left-color: var(--warn); }
+  .row.off { border-left-color: var(--muted); opacity: 0.72; }
+  .name {
+    overflow: hidden;
+    color: var(--text);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meta {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    width: max-content;
+    padding: 1px 6px;
+    border-radius: 99px;
+    border: 1px solid currentColor;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .badge.matched { color: var(--success); }
+  .badge.unmatched { color: var(--warn); }
+  .badge.off { color: var(--muted); }
+  .entry-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .palette-title {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 29px;
+    margin-bottom: 4px;
+    padding: 4px 7px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface-2);
+  }
+  .entry.drop {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 3px;
+  }
+  .entry-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--hint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .empty {
+    padding: 42px 14px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <span id="toolbar-title">RM Tag Palette</span>
+    <select id="palette-select"></select>
+    <button id="refresh-btn" class="tb-btn" type="button">Refresh</button>
+    <button id="apply-btn" class="tb-btn primary" type="button" disabled>Apply</button>
+    <div id="status"></div>
+  </div>
+  <div id="summary">
+    <span class="metric">rows <b id="metric-rows">0</b></span>
+    <span class="metric">matched <b id="metric-matched">0</b></span>
+    <span class="metric">unmatched <b id="metric-unmatched">0</b></span>
+    <span class="metric">excluded <b id="metric-excluded">0</b></span>
+  </div>
+  <div id="content">
+    <section id="rows"></section>
+    <aside id="palette">
+      <div class="palette-title">Palette entries</div>
+      <div id="entries"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const state = {
+  groups: [],
+  rows: [],
+  palette: null,
+  assignments: {},
+  draggedRowId: null
+};
+
+const paletteSelect = document.getElementById('palette-select');
+const refreshBtn = document.getElementById('refresh-btn');
+const applyBtn = document.getElementById('apply-btn');
+const statusEl = document.getElementById('status');
+const rowsEl = document.getElementById('rows');
+const entriesEl = document.getElementById('entries');
+const metricRows = document.getElementById('metric-rows');
+const metricMatched = document.getElementById('metric-matched');
+const metricUnmatched = document.getElementById('metric-unmatched');
+const metricExcluded = document.getElementById('metric-excluded');
+
+function currentGroup() {
+  return state.groups.find((group) => group.name === state.palette) || state.groups[0];
+}
+
+function entriesForCurrentGroup() {
+  const group = currentGroup();
+  return group ? group.entries : [];
+}
+
+function resetAssignments() {
+  state.assignments = {};
+  state.rows.forEach((row) => {
+    const match = row.matches && row.matches[state.palette];
+    state.assignments[row.id] = match ? match.entry_name : '';
+  });
+}
+
+function groupedRows() {
+  return state.rows.reduce((memo, row) => {
+    const key = row.floor_name || '(floor missing)';
+    if (!memo[key]) memo[key] = [];
+    memo[key].push(row);
+    return memo;
+  }, {});
+}
+
+function rowState(row) {
+  if (!row.rm_candidate) {
+    if (row.status === 'no_tag') return { label: 'no tag', cls: 'off' };
+    if (row.status === 'invalid_tag') return { label: 'bad tag', cls: 'off' };
+    return { label: 'non RM', cls: 'off' };
+  }
+  return state.assignments[row.id]
+    ? { label: 'matched', cls: 'matched' }
+    : { label: 'unmatched', cls: 'unmatched' };
+}
+
+function render() {
+  paletteSelect.innerHTML = state.groups.map((group) =>
+    `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
+  ).join('');
+  paletteSelect.value = state.palette || '';
+
+  const grouped = groupedRows();
+  const floorNames = Object.keys(grouped);
+  rowsEl.innerHTML = floorNames.length
+    ? floorNames.map((floorName) => `
+      <div class="floor">${escapeHtml(floorName)}</div>
+      ${grouped[floorName].map(rowMarkup).join('')}
+    `).join('')
+    : '<div class="empty">선택한 RM root에서 lev2 그룹을 찾지 못했습니다.</div>';
+
+  entriesEl.innerHTML = entriesForCurrentGroup().map((entry) => {
+    const front = entry.faces.frontface;
+    return `
+      <div class="entry" data-entry="${escapeHtml(entry.name)}">
+        <span class="swatch" style="background:${front.hex}"></span>
+        <span class="entry-name">${escapeHtml(entry.name)}</span>
+      </div>
+    `;
+  }).join('');
+
+  renderMetrics();
+}
+
+function rowMarkup(row) {
+  const stateInfo = rowState(row);
+  const options = ['<option value="">매칭 없음</option>'].concat(entriesForCurrentGroup().map((entry) =>
+    `<option value="${escapeHtml(entry.name)}"${state.assignments[row.id] === entry.name ? ' selected' : ''}>${escapeHtml(entry.name)}</option>`
+  )).join('');
+  return `
+    <div class="row ${stateInfo.cls}" data-row-id="${row.id}" draggable="${row.rm_candidate ? 'true' : 'false'}">
+      <div>
+        <div class="name">${escapeHtml(row.minor_name)}</div>
+        <div class="meta">${escapeHtml(row.group_name)}</div>
+      </div>
+      <div>
+        <div class="meta">${escapeHtml(row.tag_name || '-')}</div>
+        <div class="meta">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
+      </div>
+      <span class="badge ${stateInfo.cls}">${stateInfo.label}</span>
+      <select class="entry-select" data-row-id="${row.id}" ${row.rm_candidate ? '' : 'disabled'}>${options}</select>
+    </div>
+  `;
+}
+
+function renderMetrics() {
+  const matched = state.rows.filter((row) => row.rm_candidate && state.assignments[row.id]).length;
+  const unmatched = state.rows.filter((row) => row.rm_candidate && !state.assignments[row.id]).length;
+  const excluded = state.rows.filter((row) => !row.rm_candidate).length;
+  metricRows.textContent = String(state.rows.length);
+  metricMatched.textContent = String(matched);
+  metricUnmatched.textContent = String(unmatched);
+  metricExcluded.textContent = String(excluded);
+  applyBtn.disabled = matched === 0;
+  statusEl.textContent = `${matched} groups ready`;
+  statusEl.className = '';
+}
+
+function applyPalette() {
+  const assignments = state.rows
+    .filter((row) => row.rm_candidate && state.assignments[row.id])
+    .map((row) => ({
+      entity_id: row.entity_id,
+      entry_name: state.assignments[row.id],
+      mapping_key: row.mapping_key
+    }));
+  if (!assignments.length) return;
+
+  applyBtn.disabled = true;
+  refreshBtn.disabled = true;
+  sketchup.applyPalette(JSON.stringify({
+    palette_group: state.palette,
+    assignments
+  }));
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+paletteSelect.addEventListener('change', () => {
+  state.palette = paletteSelect.value;
+  resetAssignments();
+  render();
+});
+
+rowsEl.addEventListener('change', (event) => {
+  const select = event.target.closest('.entry-select');
+  if (!select) return;
+  state.assignments[select.dataset.rowId] = select.value;
+  render();
+});
+
+rowsEl.addEventListener('dragstart', (event) => {
+  const row = event.target.closest('.row[draggable="true"]');
+  if (!row) return;
+  state.draggedRowId = row.dataset.rowId;
+  event.dataTransfer.setData('text/plain', state.draggedRowId);
+});
+
+entriesEl.addEventListener('dragover', (event) => {
+  const entry = event.target.closest('.entry');
+  if (!entry) return;
+  event.preventDefault();
+  entry.classList.add('drop');
+});
+
+entriesEl.addEventListener('dragleave', (event) => {
+  const entry = event.target.closest('.entry');
+  if (entry) entry.classList.remove('drop');
+});
+
+entriesEl.addEventListener('drop', (event) => {
+  const entry = event.target.closest('.entry');
+  if (!entry) return;
+  event.preventDefault();
+  entry.classList.remove('drop');
+  const rowId = event.dataTransfer.getData('text/plain') || state.draggedRowId;
+  if (!rowId) return;
+  state.assignments[rowId] = entry.dataset.entry;
+  render();
+});
+
+applyBtn.addEventListener('click', applyPalette);
+refreshBtn.addEventListener('click', () => sketchup.refresh());
+
+function receivePayload(payload) {
+  if (!payload.ok) {
+    statusEl.textContent = payload.message || 'Tag palette 정보를 만들 수 없습니다.';
+    statusEl.className = 'error';
+    return;
+  }
+  state.groups = payload.groups || [];
+  state.rows = payload.rows || [];
+  const savedGroup = state.groups.find((group) => group.name === payload.last_group);
+  state.palette = savedGroup ? savedGroup.name : (state.groups[0] && state.groups[0].name);
+  resetAssignments();
+  render();
+}
+
+function receiveResult(result) {
+  applyBtn.disabled = false;
+  refreshBtn.disabled = false;
+  statusEl.textContent = result.message || '';
+  statusEl.className = result.ok ? 'ok' : 'error';
+  if (result.ok) sketchup.refresh();
+}
+
+sketchup.ready();
+</script>
+</body>
+</html>

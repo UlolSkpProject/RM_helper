@@ -103,6 +103,15 @@ rm_helper/data/
 
 새 시설 유형을 추가하려면 동일한 스키마의 JSON 파일을 `data/` 디렉토리에 추가하기만 하면 됩니다.
 
+### JSON 포맷팅
+
+`rgb` 숫자 배열은 한 줄로 유지하는 전용 formatter를 제공합니다.
+
+```sh
+ruby tools/format_json.rb
+ruby tools/format_json.rb --check
+```
+
 ---
 
 ## 파일 구조

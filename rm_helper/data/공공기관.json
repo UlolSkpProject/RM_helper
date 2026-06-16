@@ -3,321 +3,213 @@
   "entries": [
     {
       "name": "의무실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          188,
-          143,
-          143
-        ],
+        "rgb": [ 188, 143, 143 ],
         "material": "0119_장미빛갈색"
       }
     },
     {
       "name": "행정실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          255,
-          0,
-          255
-        ],
+        "rgb": [ 255, 0, 255 ],
         "material": "0127_자홍색"
       }
     },
     {
       "name": "관리실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          0,
-          128,
-          128
-        ],
+        "rgb": [ 0, 128, 128 ],
         "material": "0079_암록색을띤 청색"
       }
     },
     {
       "name": "병실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          50,
-          205,
-          50
-        ],
+        "rgb": [ 50, 205, 50 ],
         "material": "0069_라임녹색"
       }
     },
     {
       "name": "자료실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          0,
-          139,
-          139
-        ],
+        "rgb": [ 0, 139, 139 ],
         "material": "0080_어두운청록색"
       }
     },
     {
       "name": "휴게공간",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          128,
-          128,
-          128
-        ],
+        "rgb": [ 128, 128, 128 ],
         "material": "0133_회색"
       }
     },
     {
       "name": "수유실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          255,
-          165,
-          0
-        ],
+        "rgb": [ 255, 165, 0 ],
         "material": "0038_주황"
       }
     },
     {
       "name": "집무실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          127,
-          255,
-          0
-        ],
+        "rgb": [ 127, 255, 0 ],
         "material": "0064_연두"
       }
     },
     {
       "name": "카페",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          0,
-          128,
-          0
-        ],
+        "rgb": [ 0, 128, 0 ],
         "material": "0076_녹색"
       }
     },
     {
       "name": "창문",
-      "type" : "WD",
+      "type": "WD",
       "frontface": {
-        "rgb": [
-          218,
-          112,
-          214
-        ],
+        "rgb": [ 218, 112, 214 ],
         "material": "0120_연보라"
       },
       "backface": {
-        "rgb": [
-          255,
-          228,
-          196
-        ],
+        "rgb": [ 255, 228, 196 ],
         "material": "0012_비스크색"
       }
     },
     {
       "name": "갤러리",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          75,
-          0,
-          130
-        ],
+        "rgb": [ 75, 0, 130 ],
         "material": "0108_인디고"
       }
     },
     {
-      "name": "고객대응공간",
-      "type" : "RM",
+      "name": "고객서비스센터",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          47,
-          79,
-          79
-        ],
+        "rgb": [ 47, 79, 79 ],
         "material": "0078_어두운푸른빛회색"
       }
     },
     {
       "name": "화장실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          0,
-          0,
-          255
-        ],
+        "rgb": [ 0, 0, 255 ],
         "material": "0103_파랑"
       }
     },
     {
       "name": "문",
-      "type" : "DR",
+      "type": "DR",
       "frontface": {
-        "rgb": [
-          106,
-          90,
-          205
-        ],
+        "rgb": [ 106, 90, 205 ],
         "material": "0112_푸른빛회색파랑"
       }
     },
     {
       "name": "계단",
-      "type" : "ST",
+      "type": "ST",
       "frontface": {
-        "rgb": [
-          165,
-          42,
-          42
-        ],
+        "rgb": [ 165, 42, 42 ],
         "material": "0018_갈색"
       }
     },
     {
       "name": "중요시설",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          128,
-          0,
-          128
-        ],
+        "rgb": [ 128, 0, 128 ],
         "material": "0124_자주"
       }
     },
     {
       "name": "샤워실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          70,
-          130,
-          180
-        ],
+        "rgb": [ 70, 130, 180 ],
         "material": "0100_철파랑"
       }
     },
     {
-      "name": "교육시설",
-      "type" : "RM",
+      "name": "교육실",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          138,
-          43,
-          226
-        ],
+        "rgb": [ 138, 43, 226 ],
         "material": "0114_청보라"
       }
     },
     {
       "name": "기계실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          105,
-          105,
-          105
-        ],
+        "rgb": [ 105, 105, 105 ],
         "material": "0134_칙칙한회색"
       }
     },
     {
       "name": "기타공간",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          153,
-          69,
-          0
-        ],
+        "rgb": [ 153, 69, 0 ],
         "material": "0024_주황빛이 도는 빨강"
       }
     },
     {
       "name": "기타공간(출입불가)",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          0,
-          255,
-          255
-        ],
+        "rgb": [ 0, 255, 255 ],
         "material": "0087_청록색"
       }
     },
     {
       "name": "엘리베이터",
-      "type" : "EV",
+      "type": "EV",
       "frontface": {
-        "rgb": [
-          107,
-          82,
-          45
-        ],
+        "rgb": [ 107, 82, 45 ],
         "material": "0042_시에나"
       }
     },
     {
       "name": "에스컬레이터",
-      "type" : "ES",
+      "type": "ES",
       "frontface": {
-        "rgb": [
-          255,
-          255,
-          0
-        ],
+        "rgb": [ 255, 255, 0 ],
         "material": "0056_노랑"
       }
     },
     {
       "name": "체육시설",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          135,
-          206,
-          135
-        ],
+        "rgb": [ 135, 206, 135 ],
         "material": "0096_하늘색"
       }
     },
     {
       "name": "회의실",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          119,
-          136,
-          153
-        ],
+        "rgb": [ 119, 136, 153 ],
         "material": "0110_밝은푸른빛회색"
       }
     },
     {
       "name": "주차장",
-      "type" : "RM",
+      "type": "RM",
       "frontface": {
-        "rgb": [
-          218,
-          218,
-          218
-        ],
+        "rgb": [ 218, 218, 218 ],
         "material": "Build_Platform"
       }
     }
