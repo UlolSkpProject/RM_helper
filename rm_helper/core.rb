@@ -82,13 +82,6 @@ module ULOL
         model.selection.any? { |entity| paintable_selection_entity?(entity) }
       end
 
-      def selected_solid_entities
-        model = Sketchup.active_model
-        return [] unless model
-
-        model.selection.select { |entity| solid_entity?(entity) }
-      end
-
       def selected_tag_palette_root?
         model = Sketchup.active_model
         return false unless model

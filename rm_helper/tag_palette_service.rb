@@ -7,16 +7,6 @@ module ULOL
       MAPPINGS_KEY = 'tag_palette_mappings'.freeze
       LAST_GROUP_KEY = 'last_group'.freeze
       RM_SUFFIX = ' RM'.freeze
-      ALIASES = {
-        '엘리베이터공간' => '엘리베이터',
-        '에스컬레이터공간' => '에스컬레이터',
-        '체육시설공간' => '체육시설',
-        '교육실' => '교육시설',
-        '기타공간(진입불가구역)' => '기타공간(출입불가)',
-        '고객서비스센터' => '고객대응공간',
-        '세면공간' => '세면',
-        '휴게공간' => '휴게'
-      }.freeze
 
       def initialize(catalog, material_service)
         @catalog = catalog
@@ -39,8 +29,7 @@ module ULOL
           ok: true,
           groups: groups,
           rows: rows,
-          last_group: last_group,
-          mappings: mappings
+          last_group: last_group
         }
       rescue StandardError => e
         { ok: false, message: e.message, groups: groups || [], rows: [] }
@@ -128,7 +117,6 @@ module ULOL
           floor_name: floor_name,
           group_name: minor_group_name,
           minor_name: minor_name,
-          normalized_minor_name: normalize_name(minor_name),
           tag_name: tag_name,
           floor_token: parsed && parsed[:floor_token],
           major_code: parsed && parsed[:major_code],
@@ -190,10 +178,7 @@ module ULOL
 
       def match_keys(row)
         key = normalize_name(row[:minor_name])
-        keys = [key]
-        alias_name = ALIASES[key]
-        keys << normalize_name(alias_name) if alias_name
-        keys.uniq
+        [key, remove_space_keyword(key)].uniq
       end
 
       def mapping_key(parsed, minor_name)
@@ -209,6 +194,10 @@ module ULOL
         text = text.gsub('(공간)', '')
         text = text.gsub('（공간）', '')
         text
+      end
+
+      def remove_space_keyword(name)
+        name.to_s.gsub('공간', '')
       end
 
       def rm_group_name?(name)

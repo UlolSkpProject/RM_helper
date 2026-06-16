@@ -221,20 +221,6 @@ module ULOL
                   text-align: left;
                 }
                 .context-menu button:hover { background: var(--bg); }
-                .btn-ghost {
-                  padding: 5px 12px;
-                  border-radius: var(--radius-md);
-                  border: 1px solid var(--border);
-                  background: transparent;
-                  color: var(--text-2);
-                  cursor: pointer;
-                  flex-shrink: 0;
-                  font: inherit;
-                  font-size: 12px;
-                  font-weight: 600;
-                  white-space: nowrap;
-                }
-                .btn-ghost:hover { background: var(--bg); }
                 .btn-tag-palette {
                   height: 28px;
                   min-width: 92px;
