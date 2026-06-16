@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Apply palette based on tag">
+  <defs>
+    <linearGradient id="tagFill" x1="6" y1="5" x2="23" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#eef2ff"/>
+      <stop offset="1" stop-color="#bfdbfe"/>
+    </linearGradient>
+  </defs>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 7.6c0-1.16.94-2.1 2.1-2.1h8.02c.56 0 1.09.22 1.49.62l8.77 8.77c.82.82.82 2.15 0 2.97l-8.02 8.02c-.82.82-2.15.82-2.97 0L6.12 17.1c-.4-.4-.62-.93-.62-1.49V7.6Zm5.1.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2Z" fill="url(#tagFill)" stroke="#14202e" stroke-width="0.4" stroke-linejoin="round"/>
+  <path d="M15.2 14.2h6.6" stroke="#14202e" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M17.5 17.4h4.3" stroke="#14202e" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="18.5" y="3.8" width="9.7" height="4.5" rx="1.2" fill="#ef4444" stroke="#14202e" stroke-width="1"/>
+  <rect x="20.1" y="8.3" width="8.1" height="4.5" rx="1.2" fill="#f59e0b" stroke="#14202e" stroke-width="1"/>
+  <rect x="21.7" y="12.8" width="6.5" height="4.5" rx="1.2" fill="#22c55e" stroke="#14202e" stroke-width="1"/>
+  <path d="M12 24.5h-5.2c-1.1 0-2-.9-2-2v-3.8" fill="none" stroke="#1f6feb" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M6.1 20.3 4.8 18.7 3.5 20.3" fill="none" stroke="#1f6feb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
