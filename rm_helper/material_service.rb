@@ -93,6 +93,8 @@ module ULOL
           return 1
         end
 
+        entity.material = nil if container_entity?(entity)
+
         count = 0
         child_entities = child_entities_for(entity)
         child_entities&.each { |child| count += paint_entity(child, materials) }
@@ -113,9 +115,15 @@ module ULOL
           return 1
         end
 
+        entity.material = nil if container_entity?(entity)
+
         count = 0
         child_entities_for(entity)&.each { |child| count += clear_entity(child) }
         count
+      end
+
+      def container_entity?(entity)
+        entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
       end
 
       def child_entities_for(entity)
