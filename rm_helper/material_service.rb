@@ -94,16 +94,16 @@ module ULOL
         end
 
         count = 0
-        entity.material = materials[:frontface] if entity.respond_to?(:material=) && materials.key?(:frontface)
-
         child_entities = child_entities_for(entity)
         child_entities&.each { |child| count += paint_entity(child, materials) }
         count
       end
 
       def paint_face(face, materials)
-        face.material = materials[:frontface] if materials.key?(:frontface)
-        face.back_material = materials[:backface] if materials.key?(:backface)
+        return unless materials.key?(:frontface)
+
+        face.material = materials[:frontface]
+        face.back_material = materials.fetch(:backface, materials[:frontface])
       end
 
       def clear_entity(entity)
@@ -113,7 +113,6 @@ module ULOL
           return 1
         end
 
-        entity.material = nil if entity.respond_to?(:material=)
         count = 0
         child_entities_for(entity)&.each { |child| count += clear_entity(child) }
         count
