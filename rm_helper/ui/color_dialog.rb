@@ -478,6 +478,10 @@ module ULOL
                 </div>
               </footer>
               <script>
+                #{File.read(File.join(__dir__, 'external_file_drop_guard.js'), encoding: 'UTF-8')}
+
+                initExternalFileDropGuard();
+
                 const state = {
                   groups: [],
                   group: null,
