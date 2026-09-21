@@ -3,6 +3,34 @@
 require 'sketchup.rb'
 require 'json'
 
+unless defined?(SeoulSpacePluginsMenu)
+  module SeoulSpacePluginsMenu
+    def self.korean?
+      return false unless defined?(::Sketchup) && ::Sketchup.respond_to?(:get_locale)
+
+      ::Sketchup.get_locale.to_s.downcase.start_with?('ko')
+    end
+
+    def self.text(english, korean)
+      korean? ? korean : english
+    end
+
+    def self.menu
+      @menu ||= ::UI.menu('Extensions').add_submenu(
+        text('SeoulSpace Plugins', '서울시 공간구축사업 Plugins')
+      )
+    end
+
+    def self.add_group
+      target_menu = menu
+      target_menu.add_separator if @group_registered
+      result = yield(target_menu)
+      @group_registered = true
+      result
+    end
+  end
+end
+
 module ULOL
   module RMHelper
     ROOT_PATH = File.expand_path('..', __dir__) unless const_defined?(:ROOT_PATH)
@@ -71,17 +99,19 @@ module ULOL
         return if @menu_registered
 
         open_color_palette_command = create_command(
-          'Open Color Palette',
+          SeoulSpacePluginsMenu.text('Open Color Palette', '팔레트 열기'),
           'Open RM color palette',
           icon: 'open_palette_32.svg'
         ) { open_color_palette }
         apply_material_depends_on_tag_command = create_command(
-          'Apply Material Depends on Tag',
+          SeoulSpacePluginsMenu.text('Apply Material Depends on Tag', '태그 기반 일괄 처리'),
           'Apply RM material palette based on selected tag hierarchy',
           icon: 'apply_palette_based_on_tag_32.svg'
         ) { apply_material_depends_on_tag }
 
-        extension_menu = ::UI.menu('Extensions').add_submenu('RM Color Helper')
+        extension_menu = SeoulSpacePluginsMenu.add_group do |menu|
+          menu.add_submenu(SeoulSpacePluginsMenu.text('RM Helper', 'RM 도우미'))
+        end
         extension_menu.add_item(open_color_palette_command)
         extension_menu.add_item(apply_material_depends_on_tag_command)
         ::UI.add_context_menu_handler do |menu|

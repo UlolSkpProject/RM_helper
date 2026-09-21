@@ -46,7 +46,7 @@ SketchUp 확장 프로그램 — 공간 분류 기반 재질(Material) 일괄 �
 ## 사용법
 
 1. SketchUp 모델에서 재질을 적용할 Face 또는 Group/Component 선택
-2. **확장 프로그램 → RM Color Helper** 실행
+2. **확장 프로그램 → SeoulSpace Plugins → RM Helper → Open Color Palette** 실행
 3. 상단 탭에서 시설 유형(공공기관 / 지하철 등) 선택
 4. 원하는 공간 패치 클릭 → **적용하기** (또는 패치 더블클릭)
 5. 선택 객체의 모든 Face에 해당 재질이 적용됨
@@ -98,8 +98,13 @@ rm_helper/data/
 |------|------|------|
 | `name` | ✅ | 공간명 (UI에 표시) |
 | `frontface.rgb` | ✅ | 앞면 색상 `[R, G, B]` |
-| `frontface.material` | ✅ | SketchUp 재질명 (빈 문자열이면 기본배경색) |
+| `frontface.material` | ✅ | 원본 색상 식별명 (빈 문자열 또는 `기본재질`이면 기본 배경색) |
 | `backface` | ❌ | 뒷면 재질 (창문 등 투명 Face에 활용) |
+
+SketchUp에 생성되는 재질명은 JSON의 그룹명과 공간명을 이용해 자동으로
+`[RM]{시설유형}_{공간명}` 형식으로 지정됩니다. 예: `[RM]공공기관_의무실`.
+앞면과 뒷면 재질이 모두 필요한 항목은 색상을 구분하기 위해 `_Front`, `_Back`
+접미사를 사용합니다. 예: `[RM]지하철_창문_Front`, `[RM]지하철_창문_Back`.
 
 새 시설 유형을 추가하려면 동일한 스키마의 JSON 파일을 `data/` 디렉토리에 추가하기만 하면 됩니다.
 

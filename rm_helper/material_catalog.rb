@@ -17,11 +17,11 @@ module ULOL
           payload = JSON.parse(File.read(path, encoding: 'UTF-8'))
           group_name = payload['name'].to_s.strip
           group_name = File.basename(path, '.json') if group_name.empty?
-          groups[group_name] = normalize_entries(payload.fetch('entries', []), path)
+          groups[group_name] = normalize_entries(payload.fetch('entries', []), path, group_name)
         end
       end
 
-      def self.normalize_entries(entries, path)
+      def self.normalize_entries(entries, path, group_name)
         entries.map do |entry|
           name = entry.fetch('name').to_s.strip
           raise ArgumentError, "#{path}: name이 비어 있습니다." if name.empty?
@@ -33,9 +33,32 @@ module ULOL
             memo[face_key] = face if face
           end
           raise ArgumentError, "#{path}: #{name}에 frontface가 없습니다." unless faces[:frontface]
+
+          assign_material_names(faces, group_name, name)
       
           { name: name, type: type, faces: faces }
         end
+      end
+
+      def self.assign_material_names(faces, group_name, entry_name)
+        material_faces = faces.reject do |_face_key, face|
+          default_material_name?(face[:material_name])
+        end
+        multiple_materials = material_faces.length > 1
+
+        material_faces.each do |face_key, face|
+          base_name = "[RM]#{group_name}_#{entry_name}"
+          face[:material_name] = if multiple_materials
+                                   "#{base_name}_#{face_key == :frontface ? 'Front' : 'Back'}"
+                                 else
+                                   base_name
+                                 end
+        end
+      end
+
+      def self.default_material_name?(name)
+        text = name.to_s.strip
+        text.empty? || text == '기본재질'
       end
 
       def self.normalize_face(face)
