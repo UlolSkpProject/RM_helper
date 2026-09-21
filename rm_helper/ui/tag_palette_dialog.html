@@ -10,6 +10,7 @@
     --bg-line: #1e2030;
     --surface: #24283b;
     --surface-2: #2a2d3e;
+    --toolbar: #30364f;
     --border: #3b4261;
     --text: #c0caf5;
     --muted: #565f89;
@@ -37,24 +38,27 @@
   #toolbar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--toolbar);
+    border-bottom: 1px solid rgba(122, 162, 247, 0.55);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
     flex-shrink: 0;
     user-select: none;
   }
   #toolbar-title {
-    color: var(--muted);
-    font-size: 11px;
+    color: var(--hint);
+    font-size: 12px;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
   #status {
     min-width: 0;
-    flex: 1;
+    flex: 0 1 auto;
     overflow: hidden;
     color: var(--muted);
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -62,26 +66,34 @@
   #status.error { color: var(--error); }
   .tb-btn,
   select {
-    height: 25px;
+    height: 30px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: transparent;
     color: var(--hint);
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     outline: none;
   }
   select {
-    min-width: 148px;
-    padding: 2px 6px;
+    min-width: 160px;
+    padding: 3px 8px;
     cursor: pointer;
+  }
+  #palette-select {
+    border-color: transparent;
+    background: #48516f;
+  }
+  #palette-select.needs-selection {
+    border-color: var(--warn);
+    color: var(--warn);
   }
   select option {
     background: var(--surface);
     color: var(--text);
   }
   .tb-btn {
-    padding: 2px 8px;
+    padding: 3px 10px;
     cursor: pointer;
     transition: background 0.1s, color 0.1s;
   }
@@ -116,7 +128,7 @@
   #content {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     min-height: 0;
   }
   #rows,
@@ -199,17 +211,23 @@
   .palette-title {
     margin: 0 0 6px;
     color: var(--muted);
+    cursor: pointer;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+    user-select: none;
+  }
+  #entries {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
   }
   .entry {
     display: flex;
     align-items: center;
     gap: 8px;
     min-height: 29px;
-    margin-bottom: 4px;
     padding: 4px 7px;
     border: 1px solid var(--border);
     border-radius: 5px;
@@ -258,8 +276,10 @@
   <div id="content">
     <section id="rows"></section>
     <aside id="palette">
-      <div class="palette-title">Palette entries</div>
-      <div id="entries"></div>
+      <details id="palette-panel" open>
+        <summary class="palette-title">Palette entries</summary>
+        <div id="entries"></div>
+      </details>
     </aside>
   </div>
 </div>
@@ -288,12 +308,14 @@ const metricUnmatched = document.getElementById('metric-unmatched');
 const metricExcluded = document.getElementById('metric-excluded');
 
 function currentGroup() {
-  return state.groups.find((group) => group.name === state.palette) || state.groups[0];
+  return state.groups.find((group) => group.name === state.palette) || null;
 }
 
 function entriesForCurrentGroup() {
   const group = currentGroup();
-  return group ? group.entries : [];
+  return group
+    ? group.entries.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    : [];
 }
 
 function resetAssignments() {
@@ -325,7 +347,7 @@ function rowState(row) {
 }
 
 function render() {
-  paletteSelect.innerHTML = state.groups.map((group) =>
+  paletteSelect.innerHTML = '<option value="">건축물 구분 선택</option>' + state.groups.map((group) =>
     `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
   ).join('');
   paletteSelect.value = state.palette || '';
@@ -337,7 +359,7 @@ function render() {
       <div class="floor">${escapeHtml(floorName)}</div>
       ${grouped[floorName].map(rowMarkup).join('')}
     `).join('')
-    : '<div class="empty">선택한 RM root에서 lev2 그룹을 찾지 못했습니다.</div>';
+    : '<div class="empty">RM 그룹을 선택하고 Refresh를 눌러주세요</div>';
 
   entriesEl.innerHTML = entriesForCurrentGroup().map((entry) => {
     const front = entry.faces.frontface;
@@ -358,7 +380,7 @@ function rowMarkup(row) {
     `<option value="${escapeHtml(entry.name)}"${state.assignments[row.id] === entry.name ? ' selected' : ''}>${escapeHtml(entry.name)}</option>`
   )).join('');
   return `
-    <div class="row ${stateInfo.cls}" data-row-id="${row.id}" draggable="${row.rm_candidate ? 'true' : 'false'}">
+    <div class="row ${stateInfo.cls}" data-row-id="${row.id}" draggable="${row.rm_candidate && state.palette ? 'true' : 'false'}">
       <div>
         <div class="name">${escapeHtml(row.minor_name)}</div>
         <div class="meta">${escapeHtml(row.group_name)}</div>
@@ -368,7 +390,7 @@ function rowMarkup(row) {
         <div class="meta">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
       </div>
       <span class="badge ${stateInfo.cls}">${stateInfo.label}</span>
-      <select class="entry-select" data-row-id="${row.id}" ${row.rm_candidate ? '' : 'disabled'}>${options}</select>
+      <select class="entry-select" data-row-id="${row.id}" ${row.rm_candidate && state.palette ? '' : 'disabled'}>${options}</select>
     </div>
   `;
 }
@@ -381,12 +403,15 @@ function renderMetrics() {
   metricMatched.textContent = String(matched);
   metricUnmatched.textContent = String(unmatched);
   metricExcluded.textContent = String(excluded);
-  applyBtn.disabled = matched === 0;
-  statusEl.textContent = `${matched} groups ready`;
+  applyBtn.disabled = !state.palette || matched === 0;
+  paletteSelect.classList.toggle('needs-selection', !state.palette);
+  statusEl.textContent = state.palette ? `${matched} groups ready` : '';
   statusEl.className = '';
 }
 
 function applyPalette() {
+  if (!state.palette) return;
+
   const assignments = state.rows
     .filter((row) => row.rm_candidate && state.assignments[row.id])
     .map((row) => ({
@@ -464,8 +489,8 @@ function receivePayload(payload) {
   }
   state.groups = payload.groups || [];
   state.rows = payload.rows || [];
-  const savedGroup = state.groups.find((group) => group.name === payload.last_group);
-  state.palette = savedGroup ? savedGroup.name : (state.groups[0] && state.groups[0].name);
+  const selectedGroup = state.groups.find((group) => group.name === state.palette);
+  state.palette = selectedGroup ? selectedGroup.name : null;
   resetAssignments();
   render();
 }
