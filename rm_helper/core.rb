@@ -80,8 +80,8 @@ module ULOL
         return if @menu_registered
 
         apply_by_tag_command = create_command(
-          SeoulSpacePluginsMenu.text('Apply by Tag', '태그 기반 재질 적용'),
-          'Open Apply by Tag dialog',
+          SeoulSpacePluginsMenu.text('Apply Material by Tag', 'Tag 기반 재질 적용'),
+          'Open Tag-based material assignment dialog',
           icon: 'open_palette_32.svg'
         ) { show_tag_palette_dialog }
 
@@ -91,11 +91,11 @@ module ULOL
         ::UI.add_context_menu_handler do |menu|
           next unless selected_tag_palette_root?
 
-          submenu = menu.add_submenu('RM Color Helper')
+          submenu = menu.add_submenu('SeoulSpace RM Helper')
           submenu.add_item(apply_by_tag_command)
         end
 
-        toolbar = ::UI::Toolbar.new('RM Color Helper')
+        toolbar = ::UI::Toolbar.new('SeoulSpace RM Helper')
         toolbar.add_item(apply_by_tag_command)
         toolbar.show
 
