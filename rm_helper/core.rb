@@ -143,7 +143,7 @@ module ULOL
           icon: 'open_palette_32.svg'
         ) { show_tag_palette_dialog }
 
-        SeoulSpacePluginsMenu.add_group do |menu|
+        SeoulSpacePluginsMenu.register(:rm, order: 20) do |menu|
           menu.add_item(apply_by_tag_command)
         end
         ::UI.add_context_menu_handler do |menu|
