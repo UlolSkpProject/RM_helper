@@ -16,7 +16,7 @@ module ULOL
       def payload
         groups = @catalog.payload[:groups]
         mappings = saved_mappings
-        rows = collect_rows
+        rows = group_rows(collect_rows)
 
         rows.each do |row|
           row[:matches] = groups.each_with_object({}) do |group, memo|
@@ -49,23 +49,28 @@ module ULOL
         mappings[group_name] ||= {}
 
         assignments.each do |assignment|
-          entity = find_entity(assignment['entity_id'])
           entry_name = assignment['entry_name'].to_s
           mapping_key = assignment['mapping_key'].to_s
+          entity_ids = Array(assignment['entity_ids'] || assignment['entity_id']).uniq
+          succeeded = false
 
-          unless entity_valid?(entity) && !entry_name.empty?
-            skipped += 1
-            next
-          end
+          entity_ids.each do |entity_id|
+            entity = find_entity(entity_id)
+            unless entity_valid?(entity) && !entry_name.empty?
+              skipped += 1
+              next
+            end
 
-          result = @material_service.apply_to_entities(group_name, entry_name, [entity], operation_name: nil)
-          if result[:ok]
-            applied += 1
-            faces += result[:face_count].to_i
-            mappings[group_name][mapping_key] = entry_name unless mapping_key.empty?
-          else
-            skipped += 1
+            result = @material_service.apply_to_entities(group_name, entry_name, [entity], operation_name: nil)
+            if result[:ok]
+              applied += 1
+              faces += result[:face_count].to_i
+              succeeded = true
+            else
+              skipped += 1
+            end
           end
+          mappings[group_name][mapping_key] = entry_name if succeeded && !mapping_key.empty?
         end
 
         model.commit_operation
@@ -76,6 +81,19 @@ module ULOL
         }
       rescue StandardError => e
         Sketchup.active_model&.abort_operation rescue nil
+        { ok: false, message: e.message }
+      end
+
+      def reset_mappings(payload)
+        group_name = payload['palette_group'].to_s
+        return { ok: false, message: 'Select a palette first.' } if group_name.empty?
+
+        mappings = saved_mappings
+        mappings.delete(group_name)
+        save_mappings(mappings)
+
+        { ok: true, message: 'Matching reset to automatic defaults.' }
+      rescue StandardError => e
         { ok: false, message: e.message }
       end
 
@@ -102,9 +120,54 @@ module ULOL
         end
       end
 
+      def group_rows(rows)
+        grouped = {}
+        rows.each do |row|
+          key = [row[:mapping_key], row[:status], (row[:status] == 'invalid_tag' ? row[:tag_name] : nil)]
+          if grouped.key?(key)
+            grouped[key][:entity_ids] << row[:entity_id] unless grouped[key][:entity_ids].include?(row[:entity_id])
+            grouped[key][:floors] << row[:floor_name] unless grouped[key][:floors].include?(row[:floor_name])
+            grouped[key][:legacy_mapping_keys] << row[:legacy_mapping_key]
+          else
+            grouped[key] = row.merge(
+              id: JSON.generate(key),
+              entity_ids: [row[:entity_id]],
+              floors: [row[:floor_name]],
+              legacy_mapping_keys: [row[:legacy_mapping_key]]
+            )
+            grouped[key].delete(:entity_id)
+            grouped[key].delete(:floor_name)
+            grouped[key].delete(:legacy_mapping_key)
+          end
+        end
+
+        grouped.values.each do |row|
+          row[:floors] = row[:floors].map { |floor| floor_label(floor) }.uniq.sort_by { |floor| floor_sort_key(floor) }
+          row[:legacy_mapping_keys].uniq!
+        end
+      end
+
+      def floor_label(name)
+        floor = name.to_s.strip
+        return "F#{Regexp.last_match(1).to_i}" if floor =~ /\A(\d+)F\z/i
+        return "F#{Regexp.last_match(1).to_i}" if floor =~ /\AF(\d+)\z/i
+        return "B#{Regexp.last_match(1).to_i}" if floor =~ /\AB(\d+)\z/i
+
+        floor
+      end
+
+      def floor_sort_key(name)
+        label = floor_label(name)
+        return [0, Regexp.last_match(1).to_i] if label =~ /\AF(\d+)\z/i
+        return [1, Regexp.last_match(1).to_i] if label =~ /\AB(\d+)\z/i
+
+        [2, label]
+      end
+
       def row_for(root_name, floor_name, minor_group)
         minor_group_name = entity_name(minor_group)
-        minor_name = strip_rm_suffix(minor_group_name)
+        raw_minor_name = strip_rm_suffix(minor_group_name)
+        minor_name = remove_floor_prefix(raw_minor_name, floor_name)
         tag_name = tag_name_for(minor_group)
         parsed = parse_tag(tag_name)
         rm_candidate = rm_tag?(parsed)
@@ -123,7 +186,8 @@ module ULOL
           minor_code: parsed && parsed[:minor_code],
           rm_candidate: rm_candidate,
           status: status,
-          mapping_key: mapping_key(parsed, minor_name)
+          mapping_key: mapping_key(parsed, minor_name),
+          legacy_mapping_key: mapping_key(parsed, raw_minor_name)
         }
       end
 
@@ -164,6 +228,11 @@ module ULOL
         saved_entry = mappings.dig(group_name, row[:mapping_key])
         return { entry_name: saved_entry, source: 'saved' } if saved_entry && entry_names.include?(saved_entry)
 
+        legacy_entries = Array(row[:legacy_mapping_keys]).filter_map { |key| mappings.dig(group_name, key) }.uniq
+        if legacy_entries.length == 1 && entry_names.include?(legacy_entries.first)
+          return { entry_name: legacy_entries.first, source: 'saved' }
+        end
+
         index = entries.each_with_object({}) do |entry, memo|
           memo[normalize_name(entry[:name])] = entry[:name]
         end
@@ -177,8 +246,16 @@ module ULOL
       end
 
       def match_keys(row)
-        key = normalize_name(row[:minor_name])
+        key = normalize_name(remove_floor_prefix(row[:minor_name], row[:floor_name]))
         [key, remove_space_keyword(key)].uniq
+      end
+
+      def remove_floor_prefix(minor_name, floor_name)
+        name = minor_name.to_s.strip
+        floor = floor_name.to_s.strip
+        return name if floor.empty?
+
+        name.sub(/\A#{Regexp.escape(floor)}(?:\s+|[_-]+)/, '')
       end
 
       def mapping_key(parsed, minor_name)

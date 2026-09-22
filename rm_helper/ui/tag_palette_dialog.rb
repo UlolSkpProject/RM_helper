@@ -60,6 +60,11 @@ module ULOL
           dlg.add_action_callback('applyPalette') do |_context, json|
             call_dialog('receiveResult', @service.apply_assignments(JSON.parse(json)))
           end
+          dlg.add_action_callback('resetMatching') do |_context, json|
+            result = @service.reset_mappings(JSON.parse(json))
+            result[:payload] = @service.payload if result[:ok]
+            call_dialog('receiveResetResult', result)
+          end
         end
 
         def push_payload

@@ -39,4 +39,33 @@ class TagPaletteDialogUiTest < Minitest::Test
     assert_includes @html, 'RM 그룹을 선택하고 Refresh를 눌러주세요'
     refute_includes @html, '선택한 RM root에서 lev2 그룹을 찾지 못했습니다.'
   end
+
+  def test_matching_can_be_reset_for_the_selected_palette
+    assert_includes @html, %q(<button id="reset-matching-btn" class="tb-btn" type="button" disabled>Reset Matching</button>)
+    assert_includes @html, "sketchup.resetMatching(JSON.stringify({ palette_group: state.palette }))"
+    assert_includes @html, 'function receiveResetResult(result)'
+  end
+
+  def test_space_rows_show_floor_list_and_apply_all_entity_ids
+    assert_includes @html, "state.rows.map(rowMarkup).join('')"
+    assert_includes @html, "(row.floors || []).join('  ')"
+    assert_includes @html, "entity_ids: row.entity_ids"
+    assert_includes @html, "if (!row.rm_candidate) return { label: 'excluded', cls: 'off' };"
+    refute_includes @html, 'groupedRows()'
+  end
+
+  def test_space_rows_use_compact_vertical_padding
+    assert_match(/\.row\s*\{[^}]*padding:\s*5px 12px;/m, @html)
+  end
+
+  def test_palette_combos_show_front_and_back_swatch_colors
+    assert_includes @html, 'function swatchMarkup(entry) {'
+    assert_includes @html, 'entry.faces.frontface.hex'
+    assert_includes @html, 'entry.faces.backface && entry.faces.backface.hex'
+    assert_includes @html, 'linear-gradient(to bottom right, ${front} 49.5%'
+    assert_includes @html, '${swatchMarkup(selectedEntry)}'
+    assert_includes @html, '${swatchMarkup(entry)}'
+    assert_includes @html, 'aria-haspopup="listbox" aria-controls="entry-menu"'
+    refute_includes @html, 'class="entry-select"'
+  end
 end

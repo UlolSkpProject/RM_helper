@@ -48,23 +48,16 @@ module ULOL
       private
 
       def paint_targets_for(selection)
-        selection.flat_map do |entity|
-          if ULOL::RMHelper.solid_entity?(entity)
-            entity
-          else
-            direct_solid_children_for(entity)
-          end
-        end.compact.uniq
-      end
-
-      def direct_solid_children_for(entity)
-        child_entities_for(entity)&.select { |child| ULOL::RMHelper.solid_entity?(child) } || []
+        selection.select { |entity| paint_target?(entity) }.uniq
       end
 
       def materials_for(entry)
-        entry[:faces].each_with_object({}) do |(face_key, face), memo|
-          memo[face_key] = material_for(entry, face_key, face)
-        end
+        front_face = entry.dig(:faces, :frontface)
+        front_material = material_for(entry, :frontface, front_face)
+        back_face = entry.dig(:faces, :backface)
+        back_material = back_face ? material_for(entry, :backface, back_face) : front_material
+
+        { frontface: front_material, backface: back_material }
       end
 
       def material_for(entry, face_key, face)
@@ -102,10 +95,8 @@ module ULOL
       end
 
       def paint_face(face, materials)
-        return unless materials.key?(:frontface)
-
-        face.material = materials[:frontface]
-        face.back_material = materials.fetch(:backface, materials[:frontface])
+        face.material = materials.fetch(:frontface)
+        face.back_material = materials.fetch(:backface)
       end
 
       def clear_entity(entity)
@@ -124,6 +115,14 @@ module ULOL
 
       def container_entity?(entity)
         entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+      end
+
+      def paint_target?(entity)
+        return false unless entity.respond_to?(:valid?) && entity.valid?
+
+        entity.is_a?(Sketchup::Face) || container_entity?(entity)
+      rescue StandardError
+        false
       end
 
       def child_entities_for(entity)

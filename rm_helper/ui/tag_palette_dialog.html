@@ -153,20 +153,12 @@
     background: var(--border);
     border-radius: 6px;
   }
-  .floor {
-    padding: 6px 12px 4px;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
   .row {
     display: grid;
-    grid-template-columns: minmax(140px, 1.05fr) minmax(150px, 1fr) 74px minmax(150px, 0.9fr);
+    grid-template-columns: minmax(140px, 1.1fr) minmax(110px, 0.7fr) 80px minmax(150px, 0.9fr);
     gap: 8px;
     align-items: center;
-    padding: 4px 12px;
+    padding: 5px 12px;
     border-left: 2px solid transparent;
   }
   .row:hover {
@@ -185,13 +177,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .meta {
+  .floor-list {
     overflow: hidden;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 10px;
+    line-height: 1.6;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .tag-code { color: var(--hint); }
   .badge {
     display: inline-block;
     width: max-content;
@@ -204,9 +198,65 @@
   .badge.matched { color: var(--success); }
   .badge.unmatched { color: var(--warn); }
   .badge.off { color: var(--muted); }
-  .entry-select {
+  .entry-combo {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     width: 100%;
     min-width: 0;
+    height: 30px;
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--hint);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .entry-combo:hover:not(:disabled),
+  .entry-combo[aria-expanded="true"] { border-color: var(--accent); }
+  .entry-combo:focus-visible,
+  .entry-menu-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .entry-combo:disabled { opacity: 0.45; cursor: not-allowed; }
+  .combo-label {
+    min-width: 0;
+    overflow: hidden;
+    flex: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .combo-caret { flex: 0 0 auto; color: var(--muted); }
+  #entry-menu {
+    position: fixed;
+    z-index: 100;
+    overflow-y: auto;
+    max-height: 260px;
+    padding: 3px;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  #entry-menu[hidden] { display: none; }
+  .entry-menu-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 29px;
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--hint);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .entry-menu-option:hover,
+  .entry-menu-option[aria-selected="true"] { background: var(--border); color: var(--text); }
+  .swatch-space { width: 14px; height: 14px; flex: 0 0 auto; }
   }
   .palette-title {
     margin: 0 0 6px;
@@ -264,6 +314,7 @@
     <span id="toolbar-title">RM Tag Palette</span>
     <select id="palette-select"></select>
     <button id="refresh-btn" class="tb-btn" type="button">Refresh</button>
+    <button id="reset-matching-btn" class="tb-btn" type="button" disabled>Reset Matching</button>
     <button id="apply-btn" class="tb-btn primary" type="button" disabled>Apply</button>
     <div id="status"></div>
   </div>
@@ -283,6 +334,7 @@
     </aside>
   </div>
 </div>
+<div id="entry-menu" role="listbox" aria-label="Palette entries" hidden></div>
 
 <script src="external_file_drop_guard.js"></script>
 <script>
@@ -298,14 +350,18 @@ const state = {
 
 const paletteSelect = document.getElementById('palette-select');
 const refreshBtn = document.getElementById('refresh-btn');
+const resetMatchingBtn = document.getElementById('reset-matching-btn');
 const applyBtn = document.getElementById('apply-btn');
 const statusEl = document.getElementById('status');
 const rowsEl = document.getElementById('rows');
 const entriesEl = document.getElementById('entries');
+const entryMenuEl = document.getElementById('entry-menu');
 const metricRows = document.getElementById('metric-rows');
 const metricMatched = document.getElementById('metric-matched');
 const metricUnmatched = document.getElementById('metric-unmatched');
 const metricExcluded = document.getElementById('metric-excluded');
+let menuButton = null;
+let menuRowId = null;
 
 function currentGroup() {
   return state.groups.find((group) => group.name === state.palette) || null;
@@ -326,46 +382,37 @@ function resetAssignments() {
   });
 }
 
-function groupedRows() {
-  return state.rows.reduce((memo, row) => {
-    const key = row.floor_name || '(floor missing)';
-    if (!memo[key]) memo[key] = [];
-    memo[key].push(row);
-    return memo;
-  }, {});
-}
-
 function rowState(row) {
-  if (!row.rm_candidate) {
-    if (row.status === 'no_tag') return { label: 'no tag', cls: 'off' };
-    if (row.status === 'invalid_tag') return { label: 'bad tag', cls: 'off' };
-    return { label: 'non RM', cls: 'off' };
-  }
+  if (!row.rm_candidate) return { label: 'excluded', cls: 'off' };
   return state.assignments[row.id]
     ? { label: 'matched', cls: 'matched' }
     : { label: 'unmatched', cls: 'unmatched' };
 }
 
+function swatchMarkup(entry) {
+  const front = entry.faces.frontface.hex;
+  const back = entry.faces.backface && entry.faces.backface.hex;
+  const background = back
+    ? `linear-gradient(to bottom right, ${front} 49.5%, rgba(255,255,255,0.7) 50%, ${back} 50.5%)`
+    : front;
+  return `<span class="swatch" aria-hidden="true" style="background:${background}"></span>`;
+}
+
 function render() {
+  closeEntryMenu();
   paletteSelect.innerHTML = '<option value="">건축물 구분 선택</option>' + state.groups.map((group) =>
     `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
   ).join('');
   paletteSelect.value = state.palette || '';
 
-  const grouped = groupedRows();
-  const floorNames = Object.keys(grouped);
-  rowsEl.innerHTML = floorNames.length
-    ? floorNames.map((floorName) => `
-      <div class="floor">${escapeHtml(floorName)}</div>
-      ${grouped[floorName].map(rowMarkup).join('')}
-    `).join('')
+  rowsEl.innerHTML = state.rows.length
+    ? state.rows.map(rowMarkup).join('')
     : '<div class="empty">RM 그룹을 선택하고 Refresh를 눌러주세요</div>';
 
   entriesEl.innerHTML = entriesForCurrentGroup().map((entry) => {
-    const front = entry.faces.frontface;
     return `
       <div class="entry" data-entry="${escapeHtml(entry.name)}">
-        <span class="swatch" style="background:${front.hex}"></span>
+        ${swatchMarkup(entry)}
         <span class="entry-name">${escapeHtml(entry.name)}</span>
       </div>
     `;
@@ -376,23 +423,69 @@ function render() {
 
 function rowMarkup(row) {
   const stateInfo = rowState(row);
-  const options = ['<option value="">매칭 없음</option>'].concat(entriesForCurrentGroup().map((entry) =>
-    `<option value="${escapeHtml(entry.name)}"${state.assignments[row.id] === entry.name ? ' selected' : ''}>${escapeHtml(entry.name)}</option>`
-  )).join('');
+  const selectedEntry = entriesForCurrentGroup().find((entry) => entry.name === state.assignments[row.id]);
+  const selectedMarkup = selectedEntry
+    ? `${swatchMarkup(selectedEntry)}<span class="combo-label">${escapeHtml(selectedEntry.name)}</span>`
+    : '<span class="swatch-space"></span><span class="combo-label">매칭 없음</span>';
   return `
-    <div class="row ${stateInfo.cls}" data-row-id="${row.id}" draggable="${row.rm_candidate && state.palette ? 'true' : 'false'}">
+    <div class="row ${stateInfo.cls}" data-row-id="${escapeHtml(row.id)}" draggable="${row.rm_candidate && state.palette ? 'true' : 'false'}">
       <div>
         <div class="name">${escapeHtml(row.minor_name)}</div>
-        <div class="meta">${escapeHtml(row.group_name)}</div>
+        <div class="floor-list">${escapeHtml((row.floors || []).join('  '))}</div>
       </div>
-      <div>
-        <div class="meta">${escapeHtml(row.tag_name || '-')}</div>
-        <div class="meta">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
-      </div>
+      <div class="tag-code" title="${escapeHtml(row.tag_name || row.status)}">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
       <span class="badge ${stateInfo.cls}">${stateInfo.label}</span>
-      <select class="entry-select" data-row-id="${row.id}" ${row.rm_candidate && state.palette ? '' : 'disabled'}>${options}</select>
+      <button class="entry-combo" type="button" data-row-id="${escapeHtml(row.id)}" aria-haspopup="listbox" aria-controls="entry-menu" aria-expanded="false" ${row.rm_candidate && state.palette ? '' : 'disabled'}>
+        ${selectedMarkup}<span class="combo-caret" aria-hidden="true">▾</span>
+      </button>
     </div>
   `;
+}
+
+function closeEntryMenu() {
+  if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+  entryMenuEl.hidden = true;
+  entryMenuEl.innerHTML = '';
+  menuButton = null;
+  menuRowId = null;
+}
+
+function openEntryMenu(button) {
+  closeEntryMenu();
+  menuButton = button;
+  menuRowId = button.dataset.rowId;
+  const selectedName = state.assignments[menuRowId] || '';
+  const emptyOption = `<button class="entry-menu-option" type="button" role="option" tabindex="-1" data-entry="" aria-selected="${!selectedName}">
+    <span class="swatch-space"></span><span class="combo-label">매칭 없음</span>
+  </button>`;
+  entryMenuEl.innerHTML = emptyOption + entriesForCurrentGroup().map((entry) => `
+    <button class="entry-menu-option" type="button" role="option" tabindex="-1" data-entry="${escapeHtml(entry.name)}" aria-selected="${entry.name === selectedName}">
+      ${swatchMarkup(entry)}<span class="combo-label">${escapeHtml(entry.name)}</span>
+    </button>
+  `).join('');
+
+  const rect = button.getBoundingClientRect();
+  const width = Math.min(Math.max(rect.width, 190), window.innerWidth - 16);
+  const below = window.innerHeight - rect.bottom - 8;
+  const above = rect.top - 8;
+  const placeAbove = below < 180 && above > below;
+  entryMenuEl.style.width = `${width}px`;
+  entryMenuEl.style.left = `${Math.min(Math.max(8, rect.left), window.innerWidth - width - 8)}px`;
+  entryMenuEl.style.maxHeight = `${Math.min(260, Math.max(80, placeAbove ? above : below))}px`;
+  entryMenuEl.hidden = false;
+  const top = placeAbove ? rect.top - entryMenuEl.offsetHeight - 4 : rect.bottom + 4;
+  entryMenuEl.style.top = `${Math.max(4, top)}px`;
+  button.setAttribute('aria-expanded', 'true');
+  const selectedOption = entryMenuEl.querySelector('[aria-selected="true"]');
+  (selectedOption || entryMenuEl.querySelector('.entry-menu-option')).focus();
+}
+
+function setRowAssignment(rowId, entryName) {
+  state.assignments[rowId] = entryName;
+  render();
+  const button = Array.from(rowsEl.querySelectorAll('.entry-combo'))
+    .find((item) => item.dataset.rowId === rowId);
+  if (button) button.focus();
 }
 
 function renderMetrics() {
@@ -404,8 +497,9 @@ function renderMetrics() {
   metricUnmatched.textContent = String(unmatched);
   metricExcluded.textContent = String(excluded);
   applyBtn.disabled = !state.palette || matched === 0;
+  resetMatchingBtn.disabled = !state.palette;
   paletteSelect.classList.toggle('needs-selection', !state.palette);
-  statusEl.textContent = state.palette ? `${matched} groups ready` : '';
+  statusEl.textContent = state.palette ? `${matched} spaces ready` : '';
   statusEl.className = '';
 }
 
@@ -415,7 +509,7 @@ function applyPalette() {
   const assignments = state.rows
     .filter((row) => row.rm_candidate && state.assignments[row.id])
     .map((row) => ({
-      entity_id: row.entity_id,
+      entity_ids: row.entity_ids,
       entry_name: state.assignments[row.id],
       mapping_key: row.mapping_key
     }));
@@ -427,6 +521,15 @@ function applyPalette() {
     palette_group: state.palette,
     assignments
   }));
+}
+
+function resetMatching() {
+  if (!state.palette || resetMatchingBtn.disabled) return;
+
+  resetMatchingBtn.disabled = true;
+  applyBtn.disabled = true;
+  refreshBtn.disabled = true;
+  sketchup.resetMatching(JSON.stringify({ palette_group: state.palette }));
 }
 
 function escapeHtml(value) {
@@ -441,14 +544,64 @@ paletteSelect.addEventListener('change', () => {
   render();
 });
 
-rowsEl.addEventListener('change', (event) => {
-  const select = event.target.closest('.entry-select');
-  if (!select) return;
-  state.assignments[select.dataset.rowId] = select.value;
-  render();
+rowsEl.addEventListener('click', (event) => {
+  const button = event.target.closest('.entry-combo');
+  if (!button || button.disabled) return;
+  if (menuButton === button) closeEntryMenu();
+  else openEntryMenu(button);
 });
 
+rowsEl.addEventListener('keydown', (event) => {
+  const button = event.target.closest('.entry-combo');
+  if (!button || button.disabled || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  openEntryMenu(button);
+});
+
+entryMenuEl.addEventListener('click', (event) => {
+  const option = event.target.closest('.entry-menu-option');
+  if (!option || !menuRowId) return;
+  setRowAssignment(menuRowId, option.dataset.entry);
+});
+
+entryMenuEl.addEventListener('keydown', (event) => {
+  const options = Array.from(entryMenuEl.querySelectorAll('.entry-menu-option'));
+  const index = options.indexOf(document.activeElement);
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    const button = menuButton;
+    closeEntryMenu();
+    if (button) button.focus();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const offset = event.key === 'ArrowDown' ? 1 : -1;
+    options[(index + offset + options.length) % options.length].focus();
+  } else if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    options[event.key === 'Home' ? 0 : options.length - 1].focus();
+  } else if (event.key === 'Tab') {
+    event.preventDefault();
+    const buttons = Array.from(rowsEl.querySelectorAll('.entry-combo:not(:disabled)'));
+    const index = buttons.indexOf(menuButton);
+    const nextButton = buttons[index + (event.shiftKey ? -1 : 1)];
+    const fallback = event.shiftKey ? paletteSelect : (applyBtn.disabled ? refreshBtn : applyBtn);
+    closeEntryMenu();
+    (nextButton || fallback).focus();
+  }
+});
+
+document.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest('.entry-combo, #entry-menu')) closeEntryMenu();
+});
+
+rowsEl.addEventListener('scroll', closeEntryMenu);
+window.addEventListener('resize', closeEntryMenu);
+
 rowsEl.addEventListener('dragstart', (event) => {
+  if (event.target.closest('.entry-combo')) {
+    event.preventDefault();
+    return;
+  }
   const row = event.target.closest('.row[draggable="true"]');
   if (!row) return;
   state.draggedRowId = row.dataset.rowId;
@@ -479,6 +632,7 @@ entriesEl.addEventListener('drop', (event) => {
 });
 
 applyBtn.addEventListener('click', applyPalette);
+resetMatchingBtn.addEventListener('click', resetMatching);
 refreshBtn.addEventListener('click', () => sketchup.refresh());
 
 function receivePayload(payload) {
@@ -501,6 +655,24 @@ function receiveResult(result) {
   statusEl.textContent = result.message || '';
   statusEl.className = result.ok ? 'ok' : 'error';
   if (result.ok) sketchup.refresh();
+}
+
+function receiveResetResult(result) {
+  refreshBtn.disabled = false;
+
+  if (result.ok && result.payload && result.payload.ok) {
+    state.groups = result.payload.groups || [];
+    state.rows = result.payload.rows || [];
+    const selectedGroup = state.groups.find((group) => group.name === state.palette);
+    state.palette = selectedGroup ? selectedGroup.name : null;
+    resetAssignments();
+    render();
+  } else {
+    renderMetrics();
+  }
+
+  statusEl.textContent = result.message || '';
+  statusEl.className = result.ok ? 'ok' : 'error';
 }
 
 sketchup.ready();
