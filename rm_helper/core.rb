@@ -2,6 +2,7 @@
 
 require 'sketchup.rb'
 require 'json'
+require_relative 'seoul_space_toolbar'
 
 unless defined?(SeoulSpacePluginsMenu)
   module SeoulSpacePluginsMenu
@@ -95,9 +96,7 @@ module ULOL
           submenu.add_item(apply_by_tag_command)
         end
 
-        toolbar = ::UI::Toolbar.new('SeoulSpace RM Helper')
-        toolbar.add_item(apply_by_tag_command)
-        toolbar.show
+        SeoulSpaceToolbar.register(:rm, order: 20, items: [apply_by_tag_command])
 
         @menu_registered = true
       end
