@@ -150,7 +150,10 @@ module ULOL
 
         apply_by_tag_command = create_command(
           SeoulSpacePluginsMenu.text('Apply Material by Tag', 'Tag 기반 재질 적용'),
-          'Open Tag-based material assignment dialog',
+          SeoulSpacePluginsMenu.text(
+            'Apply RM materials by Tag or custom rules.',
+            'Tag 또는 사용자 정의 기준에 따라 RM 재질을 적용합니다.'
+          ),
           icon: 'open_palette_32.svg'
         ) { show_tag_palette_dialog }
 
