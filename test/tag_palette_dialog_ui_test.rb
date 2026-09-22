@@ -39,8 +39,8 @@ class TagPaletteDialogUiTest < Minitest::Test
     assert_match(/#toolbar-main\s*\{[^}]*justify-content:\s*center;/m, @html)
     assert_match(/#toolbar\s*\{[^}]*background:\s*var\(--toolbar\);/m, @html)
     assert_match(/#status\s*\{[^}]*flex:\s*0 1 auto;/m, @html)
-    assert_match(/\.tb-btn,\s*select\s*\{[^}]*height:\s*30px;/m, @html)
-    assert_match(/#palette-select\s*\{[^}]*border-color:\s*transparent;[^}]*background:\s*#48516f;/m, @html)
+    assert_match(/\.tb-btn,\s*select\s*\{[^}]*height:\s*var\(--control-height\);/m, @html)
+    assert_match(/#palette-select\s*\{[^}]*border-color:\s*var\(--border-strong\);[^}]*background:\s*var\(--surface-2\);/m, @html)
   end
 
   def test_empty_selection_message_explains_how_to_pin_rm_root
