@@ -87,7 +87,7 @@ class TagPaletteDialogUiTest < Minitest::Test
 
   def test_palette_controls_have_reduced_vertical_spacing
     assert_match(/#palette-content\s*\{[^}]*padding:\s*4px 8px;/m, @html)
-    assert_match(/#entry-search\s*\{[^}]*margin:\s*0 0 4px;/m, @html)
+    assert_match(/#entry-search\s*\{[^}]*margin:\s*0 0 6px;/m, @html)
     assert_match(/#selection-label\s*\{[^}]*padding:\s*3px 0 2px;/m, @html)
     assert_match(/#direct-actions\s*\{[^}]*margin:\s*3px 0 0;/m, @html)
   end
@@ -133,7 +133,7 @@ class TagPaletteDialogUiTest < Minitest::Test
   end
 
   def test_toolbar_divider_fills_green_as_apply_progresses
-    assert_match(/#apply-progress\s*\{[^}]*background:\s*rgb\(89, 113, 172\);/m, @html)
+    assert_match(/#apply-progress\s*\{[^}]*background:\s*var\(--surface-2\);/m, @html)
     assert_match(/#apply-progress-fill\s*\{[^}]*background:\s*var\(--success\);/m, @html)
     assert_match(/id="apply-progress"[^>]*>\s*<div id="apply-progress-fill"/m, @html)
     assert_includes @html, 'progressFillEl.style.width = `${ratio * 100}%`;'
