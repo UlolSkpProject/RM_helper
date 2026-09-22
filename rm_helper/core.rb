@@ -38,7 +38,6 @@ module ULOL
     require_relative 'material_catalog'
     require_relative 'material_service'
     require_relative 'tag_palette_service'
-    require_relative 'ui/color_dialog'
     require_relative 'ui/tag_palette_dialog'
 
     class << self
@@ -58,73 +57,46 @@ module ULOL
         @catalog = MaterialCatalog.load(File.join(__dir__, 'data'))
         @material_service = MaterialService.new(@catalog)
         @tag_palette_service = TagPaletteService.new(@catalog, @material_service)
-        @dialog = nil unless @dialog && @dialog.visible?
         @tag_palette_dialog = nil unless @tag_palette_dialog && @tag_palette_dialog.visible?
-      end
-
-      def show_dialog
-        reload!
-        @dialog = nil unless @dialog && @dialog.visible?
-        @dialog ||= UI::ColorDialog.new(catalog, material_service)
-        @dialog.show
       end
 
       def show_tag_palette_dialog
+        if @tag_palette_dialog && @tag_palette_dialog.visible?
+          @tag_palette_dialog.show
+          return
+        end
+
         reload!
-        @tag_palette_dialog = nil unless @tag_palette_dialog && @tag_palette_dialog.visible?
-        @tag_palette_dialog ||= UI::TagPaletteDialog.new(tag_palette_service)
+        @tag_palette_dialog = UI::TagPaletteDialog.new(tag_palette_service, material_service)
         @tag_palette_dialog.show
       end
 
-      def apply_palette_by_tag
-        show_tag_palette_dialog
-      end
-
-      def open_color_palette
-        show_dialog
-      end
-
-      def apply_material_depends_on_tag
-        apply_palette_by_tag
-      end
-
       def close_dialogs
-        @dialog.close if @dialog && @dialog.respond_to?(:close)
         @tag_palette_dialog.close if @tag_palette_dialog && @tag_palette_dialog.respond_to?(:close)
-        @dialog = nil
         @tag_palette_dialog = nil
       end
 
       def register_menu
         return if @menu_registered
 
-        open_color_palette_command = create_command(
-          SeoulSpacePluginsMenu.text('Open Color Palette', '팔레트 열기'),
-          'Open RM color palette',
+        apply_by_tag_command = create_command(
+          SeoulSpacePluginsMenu.text('Apply by Tag', '태그 기반 재질 적용'),
+          'Open Apply by Tag dialog',
           icon: 'open_palette_32.svg'
-        ) { open_color_palette }
-        apply_material_depends_on_tag_command = create_command(
-          SeoulSpacePluginsMenu.text('Apply Material Depends on Tag', '태그 기반 일괄 처리'),
-          'Apply RM material palette based on selected tag hierarchy',
-          icon: 'apply_palette_based_on_tag_32.svg'
-        ) { apply_material_depends_on_tag }
+        ) { show_tag_palette_dialog }
 
-        extension_menu = SeoulSpacePluginsMenu.add_group do |menu|
-          menu.add_submenu(SeoulSpacePluginsMenu.text('RM Helper', 'RM 도우미'))
+        SeoulSpacePluginsMenu.add_group do |menu|
+          menu.add_item(apply_by_tag_command)
         end
-        extension_menu.add_item(open_color_palette_command)
-        extension_menu.add_item(apply_material_depends_on_tag_command)
         ::UI.add_context_menu_handler do |menu|
-          next unless selected_paintable? || selected_tag_palette_root?
+          next unless selected_tag_palette_root?
 
           submenu = menu.add_submenu('RM Color Helper')
-          submenu.add_item(open_color_palette_command) if selected_paintable?
-          submenu.add_item(apply_material_depends_on_tag_command) if selected_tag_palette_root?
+          submenu.add_item(apply_by_tag_command)
         end
 
         toolbar = ::UI::Toolbar.new('RM Color Helper')
-        toolbar.add_item(open_color_palette_command)
-        toolbar.add_item(apply_material_depends_on_tag_command)
+        toolbar.add_item(apply_by_tag_command)
         toolbar.show
 
         @menu_registered = true
@@ -152,31 +124,11 @@ module ULOL
         File.join(__dir__, 'icons', filename)
       end
 
-      def selected_paintable?
-        model = Sketchup.active_model
-        return false unless model
-
-        model.selection.any? { |entity| paintable_selection_entity?(entity) }
-      end
-
       def selected_tag_palette_root?
         model = Sketchup.active_model
         return false unless model
 
         model.selection.any? { |entity| tag_palette_root?(entity) }
-      end
-
-      def solid_entity?(entity)
-        entity.respond_to?(:manifold?) && entity.manifold?
-      rescue StandardError
-        false
-      end
-
-      def paintable_selection_entity?(entity)
-        return true if solid_entity?(entity)
-
-        child_entities = child_entities_for(entity)
-        child_entities&.any? { |child| solid_entity?(child) }
       end
 
       def child_entities_for(entity)

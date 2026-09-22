@@ -46,7 +46,7 @@ SketchUp 확장 프로그램 — 공간 분류 기반 재질(Material) 일괄 �
 ## 사용법
 
 1. SketchUp 모델에서 재질을 적용할 Face 또는 Group/Component 선택
-2. **확장 프로그램 → SeoulSpace Plugins → RM Helper → Open Color Palette** 실행
+2. **확장 프로그램 → SeoulSpace Plugins → 태그 기반 재질 적용** 실행
 3. 상단 탭에서 시설 유형(공공기관 / 지하철 등) 선택
 4. 원하는 공간 패치 클릭 → **적용하기** (또는 패치 더블클릭)
 5. 선택 객체의 모든 Face에 해당 재질이 적용됨
@@ -128,7 +128,8 @@ rm_helper/
 ├── material_catalog.rb       ← JSON 파싱, 색상표 도메인 모델
 ├── material_service.rb       ← 재질 생성 / Face 페인팅 로직
 ├── ui/
-│   └── color_dialog.rb       ← UI::HtmlDialog 래퍼 + HTML/CSS/JS
+│   ├── tag_palette_dialog.rb  ← UI::HtmlDialog 동작
+│   └── tag_palette_dialog.html ← 대화상자 화면
 └── data/
     ├── 공공기관.json
     └── 지하철.json

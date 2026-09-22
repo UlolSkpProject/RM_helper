@@ -8,7 +8,10 @@ module ULOL
       end
 
       def apply(group_name, entry_name)
-        result = apply_to_entities(group_name, entry_name, Sketchup.active_model.selection)
+        selection = Sketchup.active_model.selection.to_a
+        return root_selection_error if selection.any? { |entity| rm_root?(entity) }
+
+        result = apply_to_entities(group_name, entry_name, selection)
         return result unless result[:ok]
 
         { ok: true, message: "#{result[:entry_name]} 적용 완료: #{result[:face_count]}개 Face" }
@@ -19,7 +22,7 @@ module ULOL
         materials = materials_for(entry)
         model = Sketchup.active_model
         selection = paint_targets_for(entities)
-        return { ok: false, message: '선택된 solid 객체가 없습니다.', face_count: 0 } if selection.empty?
+        return { ok: false, message: '선택된 Face 또는 Group이 없습니다.', face_count: 0 } if selection.empty?
 
         model.start_operation(operation_name, true) if operation_name
         count = selection.sum { |e| paint_entity(e, materials) }
@@ -32,8 +35,11 @@ module ULOL
 
       def clear_selection
         model = Sketchup.active_model
-        selection = model.selection.select { |entity| ULOL::RMHelper.solid_entity?(entity) }
-        return { ok: false, message: '선택된 solid 객체가 없습니다.' } if selection.empty?
+        selected = model.selection.to_a
+        return root_selection_error if selected.any? { |entity| rm_root?(entity) }
+
+        selection = paint_targets_for(selected)
+        return { ok: false, message: '선택된 Face 또는 Group이 없습니다.' } if selection.empty?
 
         model.start_operation('Clear RM Color', true)
         cleared = selection.sum { |entity| clear_entity(entity) }
@@ -49,6 +55,14 @@ module ULOL
 
       def paint_targets_for(selection)
         selection.select { |entity| paint_target?(entity) }.uniq
+      end
+
+      def rm_root?(entity)
+        ULOL::RMHelper.respond_to?(:tag_palette_root?) && ULOL::RMHelper.tag_palette_root?(entity)
+      end
+
+      def root_selection_error
+        { ok: false, message: 'RM 루트는 직접 적용/제거 대상이 아닙니다. 내부 그룹을 선택하세요.' }
       end
 
       def materials_for(entry)

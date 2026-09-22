@@ -3,6 +3,8 @@
 module ULOL
   module RMHelper
     class TagPaletteService
+      attr_accessor :roots
+
       DEFAULTS_SECTION = 'ULOL.RMHelper'.freeze
       MAPPINGS_KEY = 'tag_palette_mappings'.freeze
       LAST_GROUP_KEY = 'last_group'.freeze
@@ -103,10 +105,7 @@ module ULOL
       private
 
       def collect_rows
-        model = Sketchup.active_model
-        return [] unless model
-
-        model.selection.to_a.flat_map { |root| collect_root_rows(root) }
+        Array(@roots).flat_map { |root| collect_root_rows(root) }
       end
 
       def collect_root_rows(root)

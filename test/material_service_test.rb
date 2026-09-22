@@ -5,6 +5,10 @@ require 'minitest/autorun'
 require_relative '../rm_helper/material_service'
 
 module Sketchup
+  class << self
+    attr_accessor :active_model
+  end
+
   class Face
     attr_accessor :material, :back_material
 
@@ -50,6 +54,17 @@ module Sketchup
 end
 
 class MaterialServiceTest < Minitest::Test
+  class FakeModel
+    attr_accessor :selection
+
+    def initialize(selection)
+      @selection = selection
+    end
+
+    def start_operation(*); end
+    def commit_operation; end
+  end
+
   class StubMaterialService < ULOL::RMHelper::MaterialService
     private
 
@@ -107,5 +122,56 @@ class MaterialServiceTest < Minitest::Test
       assert_equal :new_front, face.material
       assert_equal :new_back, face.back_material
     end
+  end
+
+  def test_clear_selection_recursively_clears_non_solid_groups_and_both_face_sides
+    direct_face = Sketchup::Face.new(:front, :back)
+    nested_face = Sketchup::Face.new(:front, :back)
+    nested_group = Sketchup::Group.new([nested_face])
+    root = Sketchup::Group.new([direct_face, nested_group])
+    Sketchup.active_model = FakeModel.new([root])
+
+    result = @service.clear_selection
+
+    assert result[:ok]
+    assert_nil root.material
+    assert_nil nested_group.material
+    [direct_face, nested_face].each do |face|
+      assert_nil face.material
+      assert_nil face.back_material
+    end
+  end
+
+  def test_direct_apply_and_clear_reject_selected_rm_root
+    root = Sketchup::Group.new([Sketchup::Face.new(:front, :back)])
+    Sketchup.active_model = FakeModel.new([root])
+    helper = ULOL::RMHelper
+    previous = helper.method(:tag_palette_root?) if helper.respond_to?(:tag_palette_root?)
+    helper.define_singleton_method(:tag_palette_root?) { |entity| entity.equal?(root) }
+
+    refute @service.apply('Palette', 'Entry')[:ok]
+    refute @service.clear_selection[:ok]
+    assert_equal :front, root.entities.first.material
+    assert_equal :back, root.entities.first.back_material
+  ensure
+    if previous
+      helper.define_singleton_method(:tag_palette_root?, previous)
+    else
+      helper.singleton_class.remove_method(:tag_palette_root?) if helper.singleton_methods(false).include?(:tag_palette_root?)
+    end
+  end
+
+  def test_clear_selection_recurses_into_component_instances
+    face = Sketchup::Face.new(:front, :back)
+    component = Sketchup::ComponentInstance.new([Sketchup::Group.new([face])])
+    Sketchup.active_model = FakeModel.new([component])
+
+    result = @service.clear_selection
+
+    assert result[:ok]
+    assert_nil component.material
+    assert_nil component.definition.entities.first.material
+    assert_nil face.material
+    assert_nil face.back_material
   end
 end

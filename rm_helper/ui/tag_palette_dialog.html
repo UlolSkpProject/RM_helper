@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>Apply Palette by Tag</title>
+<title>RM Color Helper</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -38,7 +38,7 @@
   #toolbar {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
     padding: 8px 12px;
     background: var(--toolbar);
@@ -46,6 +46,9 @@
     flex-shrink: 0;
     user-select: none;
   }
+  #rm-picker, #toolbar-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #rm-picker { flex: 0 1 245px; justify-content: flex-start; }
+  #toolbar-main { flex: 1; justify-content: center; }
   #toolbar-title {
     color: var(--hint);
     font-size: 12px;
@@ -141,7 +144,7 @@
   #content {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px 332px;
+    grid-template-columns: minmax(0, 1fr) 28px 352px;
     min-height: 0;
     transition: grid-template-columns 180ms ease;
   }
@@ -185,28 +188,31 @@
   }
   #content.palette-closed #palette { pointer-events: none; }
   #palette-content {
-    width: 332px;
+    width: 352px;
     height: 100%;
-    overflow: auto;
-    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 4px 8px;
   }
   #rows::-webkit-scrollbar,
-  #palette-content::-webkit-scrollbar { width: 5px; }
+  #entries::-webkit-scrollbar { width: 5px; }
   #rows::-webkit-scrollbar-track,
-  #palette-content::-webkit-scrollbar-track { background: transparent; }
+  #entries::-webkit-scrollbar-track { background: transparent; }
   #rows::-webkit-scrollbar-thumb,
-  #palette-content::-webkit-scrollbar-thumb {
+  #entries::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 6px;
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(140px, 1.1fr) minmax(110px, 0.7fr) 80px minmax(150px, 0.9fr);
-    gap: 8px;
+    grid-template-columns: minmax(90px, 1fr) minmax(64px, 0.65fr) 66px 196px;
+    gap: 4px;
     align-items: center;
-    padding: 5px 12px;
+    padding: 5px 8px;
     border-left: 2px solid transparent;
   }
+  .row > div:first-child { min-width: 0; }
   .row:hover {
     background: var(--bg-line);
   }
@@ -224,6 +230,7 @@
     white-space: nowrap;
   }
   .floor-list {
+    width: 100%;
     overflow: hidden;
     color: var(--muted);
     font-size: 10px;
@@ -231,11 +238,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tag-code { color: var(--hint); }
+  .tag-code { overflow: hidden; color: var(--hint); text-overflow: ellipsis; white-space: nowrap; }
   .badge {
     display: inline-block;
     width: max-content;
-    padding: 1px 6px;
+    padding: 1px 4px;
     border-radius: 99px;
     border: 1px solid currentColor;
     font-size: 10px;
@@ -303,19 +310,42 @@
   .entry-menu-option:hover,
   .entry-menu-option[aria-selected="true"] { background: var(--border); color: var(--text); }
   .swatch-space { width: 14px; height: 14px; flex: 0 0 auto; }
-  .palette-title {
-    margin: 0 0 6px;
-    color: var(--muted);
+  #pin-label, #selection-label {
+    overflow: hidden;
+    color: var(--hint);
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    user-select: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  #pin-label { max-width: 160px; }
+  #selection-label { padding: 3px 0 2px; }
+  #selection-label[hidden] { display: none; }
+  #entry-search {
+    width: 100%;
+    height: 30px;
+    margin: 0 0 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    outline: none;
+  }
+  #entry-search:focus { border-color: var(--accent); }
+  #direct-actions { display: flex; flex-shrink: 0; gap: 5px; margin: 3px 0 0; }
+  #direct-actions .tb-btn { flex: 1; padding: 3px 5px; }
+  #direct-status { min-height: 16px; color: var(--muted); font-size: 11px; }
+  #direct-status.ok { color: var(--success); }
+  #direct-status.error { color: var(--error); }
   #entries {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
   }
   .entry {
     display: flex;
@@ -331,6 +361,8 @@
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
   }
+  .entry { cursor: pointer; }
+  .entry.selected { border-color: var(--accent); background: var(--border); }
   .swatch {
     width: 14px;
     height: 14px;
@@ -350,17 +382,72 @@
     color: var(--muted);
     text-align: center;
   }
+  #rm-modal[hidden] { display: none; }
+  #rm-modal {
+    position: fixed;
+    z-index: 200;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.62);
+  }
+  #rm-modal-panel {
+    width: min(460px, 100%);
+    max-height: min(520px, 85vh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  }
+  #rm-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  #rm-modal-title { font-weight: 700; }
+  #rm-options { min-height: 0; overflow-y: auto; padding: 6px; }
+  .rm-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rm-option:hover, .rm-option.selected { background: var(--border); }
+  .rm-option-status { color: var(--muted); font-size: 10px; }
+  #rm-modal-error { min-height: 22px; padding: 3px 12px; color: var(--error); }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="toolbar">
-    <span id="toolbar-title">RM Tag Palette</span>
-    <select id="palette-select"></select>
-    <button id="refresh-btn" class="tb-btn" type="button">Refresh</button>
-    <button id="reset-matching-btn" class="tb-btn" type="button" disabled>Reset Matching</button>
-    <button id="apply-btn" class="tb-btn primary" type="button" disabled>Apply</button>
-    <div id="status"></div>
+    <div id="rm-picker">
+      <button id="pin-btn" class="tb-btn" type="button">RM 그룹 선택</button>
+      <span id="pin-label">RM 그룹 미지정</span>
+    </div>
+    <div id="toolbar-main">
+      <span id="toolbar-title">RM Tag Palette</span>
+      <select id="palette-select"></select>
+      <button id="refresh-btn" class="tb-btn" type="button">Refresh</button>
+      <button id="reset-matching-btn" class="tb-btn" type="button" disabled>Reset Matching</button>
+      <button id="apply-btn" class="tb-btn primary" type="button" disabled>Apply</button>
+      <div id="status"></div>
+    </div>
   </div>
   <div id="apply-progress" role="progressbar" aria-label="Apply progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div id="apply-progress-fill"></div>
@@ -373,19 +460,35 @@
   </div>
   <div id="content">
     <section id="rows"></section>
-    <button id="palette-toggle" type="button" aria-controls="palette" aria-expanded="true" aria-label="Hide palette entries" title="Hide palette entries">
+    <button id="palette-toggle" type="button" aria-controls="palette" aria-expanded="true" aria-label="Palette 접기">
       <span class="palette-toggle-icon" aria-hidden="true">›</span>
       <span class="palette-toggle-label" aria-hidden="true">PALETTE</span>
     </button>
-    <aside id="palette" aria-label="Palette entries">
+    <aside id="palette" aria-label="Palette">
       <div id="palette-content">
-        <div class="palette-title">Palette entries</div>
+        <input id="entry-search" type="search" placeholder="재질 검색" aria-label="재질 검색">
+        <div id="selection-label">선택된 요소 없음</div>
         <div id="entries"></div>
+        <div id="direct-status" role="status"></div>
+        <div id="direct-actions">
+          <button id="direct-clear-btn" class="tb-btn" type="button" disabled>재질 제거</button>
+          <button id="direct-apply-btn" class="tb-btn primary" type="button" disabled>선택 요소에 적용</button>
+        </div>
       </div>
     </aside>
   </div>
 </div>
-<div id="entry-menu" role="listbox" aria-label="Palette entries" hidden></div>
+<div id="entry-menu" role="listbox" aria-label="재질 목록" hidden></div>
+<div id="rm-modal" role="dialog" aria-modal="true" aria-labelledby="rm-modal-title" hidden>
+  <div id="rm-modal-panel">
+    <div id="rm-modal-header">
+      <span id="rm-modal-title">RM 그룹 선택</span>
+      <button id="rm-modal-close" class="tb-btn" type="button" aria-label="닫기">닫기</button>
+    </div>
+    <div id="rm-options"></div>
+    <div id="rm-modal-error" role="alert"></div>
+  </div>
+</div>
 
 <script src="external_file_drop_guard.js"></script>
 <script>
@@ -396,11 +499,20 @@ const state = {
   rows: [],
   palette: null,
   paletteOpen: true,
+  directEntry: null,
+  search: '',
+  selection: { label: '선택된 요소 없음', count: 0, enabled: false, root_selected: false, paths: [] },
   assignments: {},
   draggedRowId: null
 };
 
 const paletteSelect = document.getElementById('palette-select');
+const pinBtn = document.getElementById('pin-btn');
+const pinLabel = document.getElementById('pin-label');
+const rmModal = document.getElementById('rm-modal');
+const rmOptions = document.getElementById('rm-options');
+const rmModalClose = document.getElementById('rm-modal-close');
+const rmModalError = document.getElementById('rm-modal-error');
 const refreshBtn = document.getElementById('refresh-btn');
 const resetMatchingBtn = document.getElementById('reset-matching-btn');
 const applyBtn = document.getElementById('apply-btn');
@@ -412,6 +524,11 @@ const paletteEl = document.getElementById('palette');
 const paletteToggle = document.getElementById('palette-toggle');
 const rowsEl = document.getElementById('rows');
 const entriesEl = document.getElementById('entries');
+const entrySearch = document.getElementById('entry-search');
+const selectionLabel = document.getElementById('selection-label');
+const directApplyBtn = document.getElementById('direct-apply-btn');
+const directClearBtn = document.getElementById('direct-clear-btn');
+const directStatus = document.getElementById('direct-status');
 const entryMenuEl = document.getElementById('entry-menu');
 const metricRows = document.getElementById('metric-rows');
 const metricMatched = document.getElementById('metric-matched');
@@ -435,8 +552,7 @@ function setPaletteOpen(open) {
   state.paletteOpen = Boolean(open);
   contentEl.classList.toggle('palette-closed', !state.paletteOpen);
   paletteToggle.setAttribute('aria-expanded', String(state.paletteOpen));
-  paletteToggle.setAttribute('aria-label', state.paletteOpen ? 'Hide palette entries' : 'Show palette entries');
-  paletteToggle.title = state.paletteOpen ? 'Hide palette entries' : 'Show palette entries';
+  paletteToggle.setAttribute('aria-label', state.paletteOpen ? 'Palette 접기' : 'Palette 펼치기');
   paletteToggle.querySelector('.palette-toggle-icon').textContent = state.paletteOpen ? '›' : '‹';
   paletteEl.setAttribute('aria-hidden', String(!state.paletteOpen));
 }
@@ -474,11 +590,13 @@ function render() {
 
   rowsEl.innerHTML = state.rows.length
     ? state.rows.map(rowMarkup).join('')
-    : '<div class="empty">RM 그룹을 선택하고 Refresh를 눌러주세요</div>';
+    : '<div class="empty">상단의 RM 그룹 선택에서 적용 대상을 지정하세요</div>';
 
-  entriesEl.innerHTML = entriesForCurrentGroup().map((entry) => {
+  entriesEl.innerHTML = entriesForCurrentGroup().filter((entry) =>
+    entry.name.toLocaleLowerCase().includes(state.search.toLocaleLowerCase())
+  ).map((entry) => {
     return `
-      <div class="entry" data-entry="${escapeHtml(entry.name)}">
+      <div class="entry ${entry.name === state.directEntry ? 'selected' : ''}" data-entry="${escapeHtml(entry.name)}" role="button" tabindex="0" aria-pressed="${entry.name === state.directEntry}">
         ${swatchMarkup(entry)}
         <span class="entry-name">${escapeHtml(entry.name)}</span>
       </div>
@@ -486,6 +604,15 @@ function render() {
   }).join('');
 
   renderMetrics();
+  renderDirectControls();
+}
+
+function renderDirectControls() {
+  selectionLabel.textContent = state.selection.label;
+  selectionLabel.hidden = Boolean(state.selection.root_selected);
+  selectionLabel.title = (state.selection.paths || []).join('\n');
+  directApplyBtn.disabled = !state.selection.enabled || !state.palette || !state.directEntry;
+  directClearBtn.disabled = !state.selection.enabled;
 }
 
 function rowMarkup(row) {
@@ -498,9 +625,9 @@ function rowMarkup(row) {
     <div class="row ${stateInfo.cls}" data-row-id="${escapeHtml(row.id)}" draggable="${row.rm_candidate && state.palette ? 'true' : 'false'}">
       <div>
         <div class="name">${escapeHtml(row.minor_name)}</div>
-        <div class="floor-list">${escapeHtml((row.floors || []).join('  '))}</div>
+        <div class="floor-list" title="${escapeHtml((row.floors || []).join('  '))}">${escapeHtml((row.floors || []).join('  '))}</div>
       </div>
-      <div class="tag-code" title="${escapeHtml(row.tag_name || row.status)}">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
+      <div class="tag-code">${escapeHtml([row.major_code, row.minor_code].filter(Boolean).join(' / ') || '-')}</div>
       <span class="badge ${stateInfo.cls}">${stateInfo.label}</span>
       <button class="entry-combo" type="button" data-row-id="${escapeHtml(row.id)}" aria-haspopup="listbox" aria-controls="entry-menu" aria-expanded="false" ${row.rm_candidate && state.palette ? '' : 'disabled'}>
         ${selectedMarkup}<span class="combo-caret" aria-hidden="true">▾</span>
@@ -564,7 +691,7 @@ function renderMetrics() {
   metricMatched.textContent = String(matched);
   metricUnmatched.textContent = String(unmatched);
   metricExcluded.textContent = String(excluded);
-  applyBtn.disabled = !state.palette || matched === 0;
+  applyBtn.disabled = !state.palette || matched === 0 || state.rows.length === 0;
   resetMatchingBtn.disabled = !state.palette;
   paletteSelect.classList.toggle('needs-selection', !state.palette);
   statusEl.textContent = state.palette ? `${matched} spaces ready` : '';
@@ -584,9 +711,8 @@ function applyPalette() {
   const assignments = state.rows
     .filter((row) => row.rm_candidate && state.assignments[row.id])
     .map((row) => ({
-      entity_ids: row.entity_ids,
-      entry_name: state.assignments[row.id],
-      mapping_key: row.mapping_key
+      row_id: row.id,
+      entry_name: state.assignments[row.id]
     }));
   if (!assignments.length) return;
 
@@ -618,8 +744,91 @@ function escapeHtml(value) {
 paletteSelect.addEventListener('change', () => {
   setProgress(0, 1);
   state.palette = paletteSelect.value;
+  state.directEntry = null;
   resetAssignments();
   render();
+});
+
+pinBtn.addEventListener('click', () => sketchup.rootOptions());
+rmModalClose.addEventListener('click', closeRmModal);
+rmModal.addEventListener('click', (event) => {
+  if (event.target === rmModal) closeRmModal();
+});
+rmOptions.addEventListener('click', (event) => {
+  const option = event.target.closest('.rm-option');
+  if (option) sketchup.chooseRoot(option.dataset.rootId);
+});
+document.addEventListener('keydown', (event) => {
+  if (rmModal.hidden) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeRmModal();
+  } else if (event.key === 'Tab') {
+    const focusable = [rmModalClose, ...rmOptions.querySelectorAll('.rm-option')];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+function closeRmModal() {
+  rmModal.hidden = true;
+  pinBtn.focus();
+}
+
+function receiveRootOptions(options) {
+  rmModalError.textContent = '';
+  rmOptions.innerHTML = options.length ? options.map((option) => `
+    <button class="rm-option ${option.selected ? 'selected' : ''}" type="button" data-root-id="${escapeHtml(option.id)}">
+      <span>${escapeHtml(option.name)}</span>
+      <span class="rm-option-status">${option.selected ? '선택됨' : ''}</span>
+    </button>
+  `).join('') : '<div class="empty">최상위 그룹이 없습니다.</div>';
+  rmModal.hidden = false;
+  const first = rmOptions.querySelector('.rm-option');
+  (first || rmModalClose).focus();
+}
+
+function receiveRootSelection(result) {
+  if (result.ok) closeRmModal();
+  else rmModalError.textContent = result.message || 'RM 그룹을 선택할 수 없습니다.';
+}
+entrySearch.addEventListener('input', () => {
+  state.search = entrySearch.value;
+  render();
+});
+
+function selectDirectEntry(entryName) {
+  state.directEntry = entryName;
+  directStatus.textContent = '';
+  directStatus.className = '';
+  render();
+}
+
+entriesEl.addEventListener('click', (event) => {
+  const entry = event.target.closest('.entry');
+  if (entry) selectDirectEntry(entry.dataset.entry);
+});
+entriesEl.addEventListener('keydown', (event) => {
+  if (!['Enter', ' '].includes(event.key)) return;
+  const entry = event.target.closest('.entry');
+  if (!entry) return;
+  event.preventDefault();
+  selectDirectEntry(entry.dataset.entry);
+});
+
+directApplyBtn.addEventListener('click', () => {
+  if (directApplyBtn.disabled) return;
+  sketchup.applyColor(JSON.stringify({ group: state.palette, entry: state.directEntry }));
+});
+directClearBtn.addEventListener('click', () => {
+  if (!directClearBtn.disabled) sketchup.clearColor();
 });
 
 rowsEl.addEventListener('click', (event) => {
@@ -726,10 +935,22 @@ function receivePayload(payload) {
   }
   state.groups = payload.groups || [];
   state.rows = payload.rows || [];
+  pinLabel.textContent = payload.pinned_label || 'RM 그룹 미지정';
   const selectedGroup = state.groups.find((group) => group.name === state.palette);
   state.palette = selectedGroup ? selectedGroup.name : null;
+  if (!entriesForCurrentGroup().some((entry) => entry.name === state.directEntry)) state.directEntry = null;
   resetAssignments();
   render();
+}
+
+function receiveSelectionInfo(info) {
+  state.selection = info;
+  renderDirectControls();
+}
+
+function receiveDirectResult(result) {
+  directStatus.textContent = result.message || '';
+  directStatus.className = result.ok ? 'ok' : 'error';
 }
 
 function receiveProgress(progress) {
@@ -764,6 +985,7 @@ function receiveResetResult(result) {
 }
 
 sketchup.ready();
+setInterval(() => sketchup.selectionInfo(), 600);
 </script>
 </body>
 </html>

@@ -14,11 +14,13 @@ end
 class TagPaletteServiceTest < Minitest::Test
   class FakeModel
     attr_reader :attributes, :operations
+    attr_accessor :selection
 
     def initialize(attributes = {})
       @attributes = attributes
       @entities_by_id = {}
       @operations = []
+      @selection = []
     end
 
     def get_attribute(section, key, default)
@@ -90,6 +92,16 @@ class TagPaletteServiceTest < Minitest::Test
 
     refute result[:ok]
     assert_equal 2, saved_mappings.length
+  end
+
+  def test_pinned_roots_are_not_replaced_by_current_selection
+    pinned = Object.new
+    current = Object.new
+    @service.roots = [pinned]
+    @model.selection = [current]
+    @service.define_singleton_method(:collect_root_rows) { |root| [root] }
+
+    assert_equal [pinned], @service.send(:collect_rows)
   end
 
   def test_match_keys_remove_the_floor_prefix
