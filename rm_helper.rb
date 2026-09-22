@@ -25,7 +25,7 @@ module ULOL
     RM_HELPER_GROUP_KEY = 'GroupName'.freeze
     RM_HELPER_ENTRY_KEY = 'EntryName'.freeze
 
-    EXTENSION_NAME = 'RM Color Helper'.freeze
+    EXTENSION_NAME = 'SeoulSpace RM Helper'.freeze
     EXTENSION_VERSION = '1.0.3'.freeze
     EXTENSION_CREATOR = 'DKIM'.freeze
     EXTENSION_COPYRIGHT = '2026 ULOL'.freeze
