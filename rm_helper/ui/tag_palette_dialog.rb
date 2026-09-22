@@ -58,7 +58,12 @@ module ULOL
           dlg.add_action_callback('ready') { push_payload }
           dlg.add_action_callback('refresh') { push_payload }
           dlg.add_action_callback('applyPalette') do |_context, json|
-            call_dialog('receiveResult', @service.apply_assignments(JSON.parse(json)))
+            result = @service.apply_assignments(JSON.parse(json)) do |completed, total|
+              call_dialog('receiveProgress', { completed: completed, total: total })
+            rescue StandardError
+              nil
+            end
+            call_dialog('receiveResult', result)
           end
           dlg.add_action_callback('resetMatching') do |_context, json|
             result = @service.reset_mappings(JSON.parse(json))

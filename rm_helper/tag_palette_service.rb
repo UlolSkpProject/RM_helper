@@ -45,6 +45,8 @@ module ULOL
         applied = 0
         skipped = 0
         faces = 0
+        total = assignments.sum { |assignment| Array(assignment['entity_ids'] || assignment['entity_id']).uniq.length }
+        completed = 0
         mappings = saved_mappings
         mappings[group_name] ||= {}
 
@@ -56,19 +58,20 @@ module ULOL
 
           entity_ids.each do |entity_id|
             entity = find_entity(entity_id)
-            unless entity_valid?(entity) && !entry_name.empty?
+            if !entity_valid?(entity) || entry_name.empty?
               skipped += 1
-              next
-            end
-
-            result = @material_service.apply_to_entities(group_name, entry_name, [entity], operation_name: nil)
-            if result[:ok]
-              applied += 1
-              faces += result[:face_count].to_i
-              succeeded = true
             else
-              skipped += 1
+              result = @material_service.apply_to_entities(group_name, entry_name, [entity], operation_name: nil)
+              if result[:ok]
+                applied += 1
+                faces += result[:face_count].to_i
+                succeeded = true
+              else
+                skipped += 1
+              end
             end
+            completed += 1
+            yield(completed, total) if block_given?
           end
           mappings[group_name][mapping_key] = entry_name if succeeded && !mapping_key.empty?
         end

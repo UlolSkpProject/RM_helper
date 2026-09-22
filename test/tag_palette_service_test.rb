@@ -172,6 +172,23 @@ class TagPaletteServiceTest < Minitest::Test
     assert_equal :committed, @model.operations.last
   end
 
+  def test_apply_progress_counts_every_attempted_entity_including_skips
+    material_service = FakeMaterialService.new
+    service = ULOL::RMHelper::TagPaletteService.new(nil, material_service)
+    @model.add_entity(1, Object.new)
+    @model.add_entity(2, Object.new)
+    progress = []
+
+    result = service.apply_assignments(
+      'palette_group' => 'Public',
+      'assignments' => [{ 'entity_ids' => [1, 99, 2], 'entry_name' => 'Door', 'mapping_key' => 'RM/DR/Door' }]
+    ) { |completed, total| progress << [completed, total] }
+
+    assert result[:ok]
+    assert_equal [[1, 3], [2, 3], [3, 3]], progress
+    assert_equal 2, material_service.calls.length
+  end
+
   def test_consistent_legacy_floor_mappings_are_reused
     rows = @service.send(:group_rows, [
       row('B1', 'B1 문 RM', 'B01B01_RM_DR', 1),
