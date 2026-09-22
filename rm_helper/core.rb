@@ -24,6 +24,14 @@ unless defined?(SeoulSpacePluginsMenu)
         korean? ? korean : english
       end
 
+      def add_group
+        target_menu = menu
+        target_menu.add_separator if @group_registered
+        result = yield(target_menu)
+        @group_registered = true
+        result
+      end
+
       def register(group, order:, &builder)
         raise ArgumentError, 'menu builder is required' unless builder
 
@@ -54,7 +62,10 @@ unless defined?(SeoulSpacePluginsMenu)
 
       def schedule_build
         return if @built
-        return unless ::UI.respond_to?(:start_timer)
+        unless ::UI.respond_to?(:start_timer)
+          build
+          return
+        end
 
         cancel_timer
         @timer_id = ::UI.start_timer(FALLBACK_DELAY, false) do
