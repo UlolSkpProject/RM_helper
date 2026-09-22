@@ -1,14 +1,14 @@
-# RM Color Helper
+# SeoulSpace RM Helper
 
 SketchUp 확장 프로그램 — 공간 분류 기반 재질(Material) 일괄 생성 및 Face 페인팅 도구
 
-![RM Color Helper 실행 화면](docs/images/preview.png)
+![SeoulSpace RM Helper 실행 화면](docs/images/preview.png)
 
 ---
 
 ## 개요
 
-`RM Color Helper`는 공공기관·지하철 등 시설 유형별로 정의된 공간 분류 색상표(data/*.json)를 기반으로 SketchUp 재질을 자동 생성하고, 선택한 Face에 즉시 적용할 수 있는 확장 프로그램입니다.
+`SeoulSpace RM Helper`는 공공기관·지하철 등 시설 유형별로 정의된 공간 분류 색상표(data/*.json)를 기반으로 SketchUp 재질을 자동 생성하고, 선택한 Face에 즉시 적용할 수 있는 확장 프로그램입니다.
 
 ---
 
@@ -46,7 +46,7 @@ SketchUp 확장 프로그램 — 공간 분류 기반 재질(Material) 일괄 �
 ## 사용법
 
 1. SketchUp 모델에서 재질을 적용할 Face 또는 Group/Component 선택
-2. **확장 프로그램 → SeoulSpace Plugins → 태그 기반 재질 적용** 실행
+2. **확장 프로그램 → SeoulSpace Plugins → Tag 기반 재질 적용** 실행
 3. 상단 탭에서 시설 유형(공공기관 / 지하철 등) 선택
 4. 원하는 공간 패치 클릭 → **적용하기** (또는 패치 더블클릭)
 5. 선택 객체의 모든 Face에 해당 재질이 적용됨
