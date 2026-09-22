@@ -156,6 +156,10 @@ module ULOL
           ),
           icon: 'open_palette_32.svg'
         ) { show_tag_palette_dialog }
+        apply_by_tag_command.tooltip = SeoulSpacePluginsMenu.text(
+          'RM Material Apply',
+          'RM 재질 적용'
+        )
 
         SeoulSpacePluginsMenu.register(:rm, order: 20) do |menu|
           menu.add_item(apply_by_tag_command)
