@@ -1,13 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Open palette">
-  <defs>
-    <linearGradient id="bg" x1="7" y1="4" x2="25" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f8fafc"/>
-      <stop offset="1" stop-color="#dbe5f2"/>
-    </linearGradient>
-  </defs>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M16 4.5c-6.35 0-11.5 4.56-11.5 10.18 0 4.57 3.03 8.31 7.42 9.54.78.22 1.15.78.92 1.53-.26.83.36 1.75 1.26 1.75h2.22c6.21 0 11.18-4.74 11.18-10.67C27.5 10.02 22.35 4.5 16 4.5Zm4.3 14.7c1.36 0 2.47 1.02 2.47 2.27s-1.11 2.27-2.47 2.27-2.47-1.02-2.47-2.27 1.11-2.27 2.47-2.27Z" fill="url(#bg)" stroke="#14202e" stroke-width="0.4" stroke-linejoin="round"/>
-  <circle cx="11.1" cy="13.3" r="2.2" fill="#ef4444" stroke="#14202e" stroke-width=".75"/>
-  <circle cx="16.1" cy="10.6" r="2.2" fill="#f59e0b" stroke="#14202e" stroke-width=".75"/>
-  <circle cx="21.1" cy="13.4" r="2.2" fill="#22c55e" stroke="#14202e" stroke-width=".75"/>
-  <circle cx="13.2" cy="18.6" r="2.2" fill="#3b82f6" stroke="#14202e" stroke-width=".75"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <path d="M16 4.5C9.35 4.5 4 9.12 4 14.85C4 19.28 6.93 22.88 11.2 24.25C12.1 24.54 12.5 25.17 12.22 26.02C11.96 26.82 12.55 27.65 13.4 27.65H16.15C22.72 27.65 28 22.75 28 16.75C28 9.94 22.62 4.5 16 4.5Z"
+        fill="#E3F2FD" stroke="#1F2937" stroke-width="1.2" stroke-linejoin="round"/>
+  <circle cx="10.5" cy="13" r="2.35" fill="#F03E3E" stroke="#1F2937" stroke-width="1.1"/>
+  <circle cx="16" cy="9.9" r="2.35" fill="#FAB005" stroke="#1F2937" stroke-width="1.1"/>
+  <circle cx="21.5" cy="13" r="2.35" fill="#40C057" stroke="#1F2937" stroke-width="1.1"/>
+  <circle cx="13" cy="18.7" r="2.35" fill="#228BE6" stroke="#1F2937" stroke-width="1.1"/>
+  <circle cx="21.2" cy="21" r="2.8" fill="#FFFFFF" stroke="#1F2937" stroke-width="1.2"/>
 </svg>
