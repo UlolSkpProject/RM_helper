@@ -39,8 +39,8 @@ class TagPaletteDialogUiTest < Minitest::Test
     assert_match(/#toolbar-main\s*\{[^}]*justify-content:\s*center;/m, @html)
     assert_match(/#toolbar\s*\{[^}]*background:\s*var\(--toolbar\);/m, @html)
     assert_match(/#status\s*\{[^}]*flex:\s*0 1 auto;/m, @html)
-    assert_match(/\.tb-btn,\s*select\s*\{[^}]*height:\s*30px;/m, @html)
-    assert_match(/#palette-select\s*\{[^}]*border-color:\s*transparent;[^}]*background:\s*#48516f;/m, @html)
+    assert_match(/\.tb-btn,\s*select\s*\{[^}]*height:\s*var\(--control-height\);/m, @html)
+    assert_match(/#palette-select\s*\{[^}]*border-color:\s*var\(--border-strong\);[^}]*background:\s*var\(--surface-2\);/m, @html)
   end
 
   def test_empty_selection_message_explains_how_to_pin_rm_root
@@ -87,7 +87,7 @@ class TagPaletteDialogUiTest < Minitest::Test
 
   def test_palette_controls_have_reduced_vertical_spacing
     assert_match(/#palette-content\s*\{[^}]*padding:\s*4px 8px;/m, @html)
-    assert_match(/#entry-search\s*\{[^}]*margin:\s*0 0 4px;/m, @html)
+    assert_match(/#entry-search\s*\{[^}]*margin:\s*0 0 6px;/m, @html)
     assert_match(/#selection-label\s*\{[^}]*padding:\s*3px 0 2px;/m, @html)
     assert_match(/#direct-actions\s*\{[^}]*margin:\s*3px 0 0;/m, @html)
   end
@@ -133,7 +133,7 @@ class TagPaletteDialogUiTest < Minitest::Test
   end
 
   def test_toolbar_divider_fills_green_as_apply_progresses
-    assert_match(/#apply-progress\s*\{[^}]*background:\s*rgb\(89, 113, 172\);/m, @html)
+    assert_match(/#apply-progress\s*\{[^}]*background:\s*var\(--surface-2\);/m, @html)
     assert_match(/#apply-progress-fill\s*\{[^}]*background:\s*var\(--success\);/m, @html)
     assert_match(/id="apply-progress"[^>]*>\s*<div id="apply-progress-fill"/m, @html)
     assert_includes @html, 'progressFillEl.style.width = `${ratio * 100}%`;'

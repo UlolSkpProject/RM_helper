@@ -42,14 +42,14 @@ module ULOL
         def dialog
           @dialog ||= begin
             dlg = ::UI::HtmlDialog.new(
-              dialog_title: 'RM Color Helper',
+              dialog_title: 'SeoulSpace RM Helper',
               preferences_key: 'ULOL.RMHelper.TagPaletteDialog.compact',
               width: WIDTH,
               height: HEIGHT,
               min_width: 840,
               min_height: 460,
               resizable: true,
-              style: ::UI::HtmlDialog::STYLE_WINDOW
+              style: ::UI::HtmlDialog::STYLE_DIALOG
             )
             dlg.set_file(HTML_PATH)
             register_callbacks(dlg)
