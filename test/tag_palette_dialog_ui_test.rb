@@ -25,12 +25,16 @@ class TagPaletteDialogUiTest < Minitest::Test
     assert_includes @html, "a.name.localeCompare(b.name, 'ko')"
   end
 
-  def test_building_type_starts_unselected_and_highlights_select
+  def test_building_type_uses_payload_default_and_still_highlights_missing_selection
     assert_includes @html, %q(<option value="">건축물 구분 선택</option>)
-    assert_includes @html, "state.palette = selectedGroup ? selectedGroup.name : null;"
+    assert_includes @html, 'const defaultGroup = state.groups.find((group) => group.name === payload.default_group);'
+    assert_includes @html, 'state.palette = selectedGroup ? selectedGroup.name : (defaultGroup ? defaultGroup.name : null);'
     assert_includes @html, "paletteSelect.classList.toggle('needs-selection', !state.palette);"
     assert_includes @html, '#palette-select.needs-selection {'
     refute_includes @html, '건축물 구분을 선택해주세요'
+
+    dialog_source = File.read(DIALOG_PATH, encoding: 'UTF-8')
+    assert_includes dialog_source, 'default_group: default_palette_group'
   end
 
   def test_rm_picker_is_left_aligned_and_toolbar_controls_are_centered

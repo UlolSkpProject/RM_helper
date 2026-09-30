@@ -31,7 +31,7 @@ class TagPaletteDialogTest < Minitest::Test
 
   class FakeModel
     attr_reader :entities
-    attr_accessor :selection, :active_path
+    attr_accessor :selection, :active_path, :path
 
     def initialize(entities, lookup)
       @entities = entities
@@ -73,6 +73,17 @@ class TagPaletteDialogTest < Minitest::Test
     assert_equal [@root], @dialog.instance_variable_get(:@service).roots
     assert options.none? { |option| option[:selected] }
     assert @dialog.send(:root_options).first[:selected]
+  end
+
+  def test_default_palette_group_follows_model_filename
+    Sketchup.active_model.path = 'C:\\models\\U_SB_260930_station.skp'
+    assert_equal '지하철', @dialog.send(:default_palette_group)
+
+    Sketchup.active_model.path = 'C:\\models\\U_SB_26093_station.skp'
+    assert_nil @dialog.send(:default_palette_group)
+
+    Sketchup.active_model.path = 'C:\\models\\P_AB_260930_library.skp'
+    assert_equal '공공기관', @dialog.send(:default_palette_group)
   end
 
   def test_multiple_selected_groups_show_count_and_each_full_path

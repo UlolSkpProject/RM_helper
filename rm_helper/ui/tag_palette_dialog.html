@@ -944,7 +944,8 @@ function receivePayload(payload) {
   state.rows = payload.rows || [];
   pinLabel.textContent = payload.pinned_label || 'RM 그룹 미지정';
   const selectedGroup = state.groups.find((group) => group.name === state.palette);
-  state.palette = selectedGroup ? selectedGroup.name : null;
+  const defaultGroup = state.groups.find((group) => group.name === payload.default_group);
+  state.palette = selectedGroup ? selectedGroup.name : (defaultGroup ? defaultGroup.name : null);
   if (!entriesForCurrentGroup().some((entry) => entry.name === state.directEntry)) state.directEntry = null;
   resetAssignments();
   render();

@@ -1,5 +1,7 @@
 # encoding: UTF-8
 
+require_relative '../model_building_type'
+
 module ULOL
   module RMHelper
     module UI
@@ -115,8 +117,21 @@ module ULOL
 
         def push_payload
           @service.roots = valid_pinned_roots
-          call_dialog('receivePayload', @service.payload.merge(pinned_label: pinned_label))
+          call_dialog(
+            'receivePayload',
+            @service.payload.merge(
+              pinned_label: pinned_label,
+              default_group: default_palette_group
+            )
+          )
           push_selection_info
+        end
+
+        def default_palette_group
+          case ModelBuildingType.from_model(Sketchup.active_model)
+          when 'subway' then '지하철'
+          when 'public' then '공공기관'
+          end
         end
 
         def root_options
