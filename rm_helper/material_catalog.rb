@@ -4,6 +4,9 @@ module ULOL
   module RMHelper
     class MaterialCatalog
       FACE_KEYS = %i[frontface backface].freeze
+      GROUP_CODE_PATTERN = /\A[A-Z][A-Z0-9]*\z/.freeze
+      ENTRY_CODE_PATTERN = /\A[A-Z][A-Za-z0-9]*\z/.freeze
+      FACE_SUFFIXES = { frontface: 'front', backface: 'back' }.freeze
 
       attr_reader :groups, :data_dir
 
@@ -17,14 +20,19 @@ module ULOL
           payload = JSON.parse(File.read(path, encoding: 'UTF-8'))
           group_name = payload['name'].to_s.strip
           group_name = File.basename(path, '.json') if group_name.empty?
-          groups[group_name] = normalize_entries(payload.fetch('entries', []), path, group_name)
+          group_code = payload['code'].to_s.strip
+          validate_code!(group_code, GROUP_CODE_PATTERN, path, '시설 유형 code')
+          groups[group_name] = normalize_entries(payload.fetch('entries', []), path, group_name, group_code)
         end
       end
 
-      def self.normalize_entries(entries, path, group_name)
+      def self.normalize_entries(entries, path, group_name, group_code)
         entries.map do |entry|
           name = entry.fetch('name').to_s.strip
           raise ArgumentError, "#{path}: name이 비어 있습니다." if name.empty?
+
+          code = entry['code'].to_s.strip
+          validate_code!(code, ENTRY_CODE_PATTERN, path, "#{name}의 code")
       
           type = entry['type'].to_s.strip
       
@@ -34,26 +42,33 @@ module ULOL
           end
           raise ArgumentError, "#{path}: #{name}에 frontface가 없습니다." unless faces[:frontface]
 
-          assign_material_names(faces, group_name, name)
+          assign_material_names(faces, group_code, code)
       
-          { name: name, type: type, faces: faces }
+          { name: name, code: code, group_code: group_code, type: type, faces: faces }
         end
       end
 
-      def self.assign_material_names(faces, group_name, entry_name)
+      def self.assign_material_names(faces, group_code, entry_code)
         material_faces = faces.reject do |_face_key, face|
           default_material_name?(face[:material_name])
         end
         multiple_materials = material_faces.length > 1
 
         material_faces.each do |face_key, face|
-          base_name = "[RM]#{group_name}_#{entry_name}"
+          base_name = "RM_#{group_code}_#{entry_code}"
           face[:material_name] = if multiple_materials
-                                   "#{base_name}_#{face_key == :frontface ? 'Front' : 'Back'}"
+                                   "#{base_name}_#{FACE_SUFFIXES.fetch(face_key)}"
                                  else
                                    base_name
                                  end
         end
+      end
+
+      def self.validate_code!(code, pattern, path, label)
+        return if pattern.match?(code)
+
+        display_path = path.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+        raise ArgumentError, "#{display_path}: #{label}는 영문 명명 규칙에 맞아야 합니다."
       end
 
       def self.default_material_name?(name)
@@ -93,6 +108,7 @@ module ULOL
               entries: entries.map do |entry|
                 {
                   name: entry[:name],
+                  code: entry[:code],
                   type: entry[:type],
                   faces: entry[:faces].each_with_object({}) do |(face_key, face), memo|
                     memo[face_key] = face.merge(hex: hex(face))

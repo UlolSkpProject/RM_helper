@@ -71,9 +71,11 @@ rm_helper/data/
 ```json
 {
   "name": "지하철",
+  "code": "SUB",
   "entries": [
     {
       "name": "출입구",
+      "code": "Entrance",
       "frontface": {
         "rgb": [50, 205, 50],
         "material": "0069_라임녹색"
@@ -81,6 +83,7 @@ rm_helper/data/
     },
     {
       "name": "창문",
+      "code": "Window",
       "frontface": {
         "rgb": [218, 112, 214],
         "material": "0120_연보라"
@@ -96,15 +99,18 @@ rm_helper/data/
 
 | 필드 | 필수 | 설명 |
 |------|------|------|
-| `name` | ✅ | 공간명 (UI에 표시) |
+| 최상위 `name` | ✅ | 시설 유형명 (UI에 표시) |
+| 최상위 `code` | ✅ | 재질명에 사용하는 대문자 시설 유형 코드 (`PUB`, `SUB`) |
+| `entries[].name` | ✅ | 공간명 (UI에 표시) |
+| `entries[].code` | ✅ | 재질명에 사용하는 영문 UpperCamelCase 공간 코드 |
 | `frontface.rgb` | ✅ | 앞면 색상 `[R, G, B]` |
 | `frontface.material` | ✅ | 원본 색상 식별명 (빈 문자열 또는 `기본재질`이면 기본 배경색) |
 | `backface` | ❌ | 뒷면 재질 (창문 등 투명 Face에 활용) |
 
-SketchUp에 생성되는 재질명은 JSON의 그룹명과 공간명을 이용해 자동으로
-`[RM]{시설유형}_{공간명}` 형식으로 지정됩니다. 예: `[RM]공공기관_의무실`.
-앞면과 뒷면 재질이 모두 필요한 항목은 색상을 구분하기 위해 `_Front`, `_Back`
-접미사를 사용합니다. 예: `[RM]지하철_창문_Front`, `[RM]지하철_창문_Back`.
+SketchUp에 생성되는 재질명은 JSON의 시설 유형 코드와 공간 코드를 이용해
+`RM_{시설유형 code}_{공간 code}` 형식으로 지정됩니다. 예: `RM_PUB_FirstAidRoom`.
+앞면과 뒷면 재질이 모두 필요한 항목은 색상을 구분하기 위해 소문자 `_front`, `_back`
+접미사를 사용합니다. 예: `RM_SUB_Window_front`, `RM_SUB_Window_back`.
 
 새 시설 유형을 추가하려면 동일한 스키마의 JSON 파일을 `data/` 디렉토리에 추가하기만 하면 됩니다.
 
